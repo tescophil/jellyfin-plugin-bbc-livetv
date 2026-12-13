@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.4.1.0",
+        "changelog": "Channels now come through an M3U tuner and XMLTV guide that the plugin sets up, so Jellyfin's DVR can record them.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.4.1.0_jellyfin-12.zip",
+        "checksum": "8785d2a3301e82bd8e66f6168d8131b4",
+        "timestamp": "2026-12-13T11:07:34Z"
+      },
+      {
+        "version": "1.4.0.0",
+        "changelog": "Channels now come through an M3U tuner and XMLTV guide that the plugin sets up, so Jellyfin's DVR can record them.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.4.0.0_jellyfin-10.11.zip",
+        "checksum": "27a5223810d4c015ff4ca0ca28815bdb",
+        "timestamp": "2026-12-13T11:07:34Z"
+      },
+      {
         "version": "1.3.1.0",
         "changelog": "Guide hours setting, 28 hours by default.",
         "targetAbi": "12.0.0.0",

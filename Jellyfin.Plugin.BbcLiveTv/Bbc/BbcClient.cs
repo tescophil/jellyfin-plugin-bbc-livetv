@@ -117,14 +117,15 @@ public sealed partial class BbcClient
     }
 
     /// <summary>
-    /// Picks the stream to play: the first CDN that answers, and within it the best variant at or under
-    /// <paramref name="maxBitrate"/>. Falls back to the master playlist if the variants can't be picked safely.
+    /// Builds the HLS playlist that Jellyfin plays for a channel: a master playlist holding only the chosen
+    /// variant (the best at or under <paramref name="maxBitrate"/>) from the first CDN that answers, with
+    /// absolute URLs so that Jellyfin fetches the rest straight from the BBC.
     /// </summary>
     /// <param name="channel">The channel.</param>
     /// <param name="maxBitrate">The highest bitrate to use, or 0 for the best offered.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The URL of the playlist to play.</returns>
-    public async Task<string> GetPlaybackUrlAsync(BbcChannel channel, int maxBitrate, CancellationToken cancellationToken)
+    /// <returns>The playlist, or <c>null</c> if no CDN answered, and the best master playlist URL to fall back on.</returns>
+    public async Task<(string? Playlist, string FallbackUrl)> GetStreamPlaylistAsync(BbcChannel channel, int maxBitrate, CancellationToken cancellationToken)
     {
         var masters = await ResolveStreamsAsync(channel, cancellationToken).ConfigureAwait(false);
         using var client = CreateClient();
@@ -141,7 +142,8 @@ public sealed partial class BbcClient
                 }
 
                 var playlist = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                return PickVariant(new Uri(response.RequestMessage?.RequestUri?.ToString() ?? master), playlist, maxBitrate);
+                var masterUri = response.RequestMessage?.RequestUri ?? new Uri(master);
+                return (BuildPlaylist(masterUri, playlist, maxBitrate), master);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
             {
@@ -149,9 +151,50 @@ public sealed partial class BbcClient
             }
         }
 
-        // None answered here, so let ffmpeg try the best one itself
+        // None answered here, so look the streams up afresh next time and let ffmpeg try the best one itself
         _streamCache.TryRemove(channel.Id, out _);
-        return masters[0];
+        return (null, masters[0]);
+    }
+
+    /// <summary>
+    /// Turns the BBC's master playlist into the one Jellyfin plays: only the chosen variant if one can be chosen
+    /// safely, otherwise the whole playlist. Either way every URL in it is made absolute.
+    /// </summary>
+    /// <param name="masterUri">The master playlist's URL, that its relative URLs resolve against.</param>
+    /// <param name="playlist">The master playlist.</param>
+    /// <param name="maxBitrate">The highest bitrate to use, or 0 for the best offered.</param>
+    /// <returns>The playlist.</returns>
+    public static string BuildPlaylist(Uri masterUri, string playlist, int maxBitrate)
+    {
+        var lines = playlist.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
+        var chosen = PickVariant(masterUri, playlist, maxBitrate);
+        if (!string.Equals(chosen, masterUri.ToString(), StringComparison.Ordinal))
+        {
+            for (var i = 0; i < lines.Count; i++)
+            {
+                if (!lines[i].StartsWith("#EXT-X-STREAM-INF:", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var uri = lines.Skip(i + 1).FirstOrDefault(l => l.Trim().Length > 0 && !l.StartsWith('#'));
+                if (uri is not null && string.Equals(new Uri(masterUri, uri.Trim()).ToString(), chosen, StringComparison.Ordinal))
+                {
+                    return $"#EXTM3U\n{lines[i]}\n{chosen}\n";
+                }
+            }
+        }
+
+        var absolute = lines.Select(line =>
+        {
+            if (line.StartsWith('#'))
+            {
+                return UriAttributeRegex().Replace(line, m => $"URI=\"{new Uri(masterUri, m.Groups[1].Value)}\"");
+            }
+
+            return line.Trim().Length == 0 ? line : new Uri(masterUri, line.Trim()).ToString();
+        });
+        return string.Join('\n', absolute) + "\n";
     }
 
     /// <summary>
@@ -344,7 +387,8 @@ public sealed partial class BbcClient
                 image,
                 GetString(episode, "tleo_id"),
                 GetBool(element, "repeat"),
-                GetBool(element, "live") || GetBool(episode, "live")));
+                GetBool(element, "live") || GetBool(episode, "live"),
+                GetString(episode, "id")));
         }
 
         return programmes;
@@ -395,6 +439,9 @@ public sealed partial class BbcClient
         client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         return client;
     }
+
+    [GeneratedRegex("URI=\"([^\"]*)\"")]
+    private static partial Regex UriAttributeRegex();
 
     [GeneratedRegex(@"[:,]BANDWIDTH=(\d+)")]
     private static partial Regex BandwidthRegex();

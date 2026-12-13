@@ -8,6 +8,22 @@ namespace Jellyfin.Plugin.BbcLiveTv.Configuration;
 public class PluginConfiguration : BasePluginConfiguration
 {
     /// <summary>
+    /// Gets or sets the key that the plugin's playlist, guide and stream URLs must carry.
+    /// Made when the plugin first starts.
+    /// </summary>
+    public string ApiKey { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the id of the M3U tuner the plugin added to Jellyfin.
+    /// </summary>
+    public string TunerHostId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the id of the XMLTV guide provider the plugin added to Jellyfin.
+    /// </summary>
+    public string ListingsProviderId { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the ids of the channels to hide from Live TV.
     /// </summary>
     public string[] DisabledChannels { get; set; } = [];

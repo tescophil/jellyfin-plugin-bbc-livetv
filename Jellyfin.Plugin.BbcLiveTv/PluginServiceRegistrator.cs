@@ -1,6 +1,5 @@
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using MediaBrowser.Controller;
-using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +14,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddSingleton<BbcClient>();
-        serviceCollection.AddSingleton<ILiveTvService, BbcLiveTvService>();
+        serviceCollection.AddHostedService<LiveTvRegistration>();
     }
 }

@@ -17,6 +17,7 @@ namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 /// <param name="SeriesId">iPlayer's id for the programme's brand or series.</param>
 /// <param name="IsRepeat">Whether the broadcast is a repeat.</param>
 /// <param name="IsLive">Whether the broadcast is live.</param>
+/// <param name="EpisodeId">iPlayer's id for the episode, the same for every showing of it.</param>
 public sealed record BbcProgramme(
     string Id,
     DateTime Start,
@@ -29,4 +30,5 @@ public sealed record BbcProgramme(
     string? ImageUrl,
     string? SeriesId,
     bool IsRepeat,
-    bool IsLive);
+    bool IsLive,
+    string? EpisodeId = null);

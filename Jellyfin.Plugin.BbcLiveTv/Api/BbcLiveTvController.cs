@@ -1,0 +1,126 @@
+using System;
+using System.Net.Mime;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Jellyfin.Plugin.BbcLiveTv.Bbc;
+using Jellyfin.Plugin.BbcLiveTv.Configuration;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.BbcLiveTv.Api;
+
+/// <summary>
+/// The M3U playlist, XMLTV guide and stream playlists that Jellyfin's M3U tuner and XMLTV guide provider read.
+/// Jellyfin fetches these itself without signing in, so they're protected by the plugin's own key instead.
+/// </summary>
+[ApiController]
+[AllowAnonymous]
+[Route("BbcLiveTv")]
+public class BbcLiveTvController : ControllerBase
+{
+    private readonly BbcClient _bbc;
+    private readonly ILogger<BbcLiveTvController> _logger;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BbcLiveTvController"/> class.
+    /// </summary>
+    /// <param name="bbc">The BBC client.</param>
+    /// <param name="logger">Instance of the <see cref="ILogger{BbcLiveTvController}"/> interface.</param>
+    public BbcLiveTvController(BbcClient bbc, ILogger<BbcLiveTvController> logger)
+    {
+        _bbc = bbc;
+        _logger = logger;
+    }
+
+    private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
+
+    /// <summary>
+    /// Gets the M3U playlist of BBC channels.
+    /// </summary>
+    /// <param name="key">The plugin's key.</param>
+    /// <returns>The playlist.</returns>
+    [HttpGet("playlist.m3u")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult GetPlaylist([FromQuery] string? key)
+    {
+        var config = Config;
+        if (!IsKeyValid(config, key))
+        {
+            return NotFound();
+        }
+
+        var baseUrl = $"{Request.Scheme}://{Request.Host}{Request.PathBase}/BbcLiveTv";
+        return Content(Feeds.BuildM3u(config, baseUrl), "audio/x-mpegurl", Encoding.UTF8);
+    }
+
+    /// <summary>
+    /// Gets the XMLTV guide for the BBC channels.
+    /// </summary>
+    /// <param name="key">The plugin's key.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The guide.</returns>
+    [HttpGet("guide.xml")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetGuide([FromQuery] string? key, CancellationToken cancellationToken)
+    {
+        var config = Config;
+        if (!IsKeyValid(config, key))
+        {
+            return NotFound();
+        }
+
+        var xml = await Feeds.BuildXmlTvAsync(config, _bbc, cancellationToken).ConfigureAwait(false);
+        return Content(xml, MediaTypeNames.Application.Xml, Encoding.UTF8);
+    }
+
+    /// <summary>
+    /// Gets a channel's HLS playlist, pointing at the BBC's own stream.
+    /// </summary>
+    /// <param name="channelId">The channel's id.</param>
+    /// <param name="key">The plugin's key.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The playlist.</returns>
+    [HttpGet("stream/{channelId}.m3u8")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status302Found)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status502BadGateway)]
+    public async Task<ActionResult> GetStream([FromRoute] string channelId, [FromQuery] string? key, CancellationToken cancellationToken)
+    {
+        var config = Config;
+        var channel = BbcChannel.Find(channelId);
+        if (!IsKeyValid(config, key) || channel is null)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            var (playlist, fallbackUrl) = await _bbc.GetStreamPlaylistAsync(channel, config.MaxBitrate, cancellationToken).ConfigureAwait(false);
+            if (playlist is null)
+            {
+                return Redirect(fallbackUrl);
+            }
+
+            _logger.LogInformation("BBC Live TV: opening {Channel}", channel.Name);
+            Response.Headers.CacheControl = "no-cache";
+            return Content(playlist, "application/vnd.apple.mpegurl", Encoding.UTF8);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "BBC Live TV: couldn't open {Channel}", channel.Name);
+            return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
+        }
+    }
+
+    private static bool IsKeyValid(PluginConfiguration config, string? key)
+        => !string.IsNullOrEmpty(config.ApiKey)
+            && key is not null
+            && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(config.ApiKey));
+}

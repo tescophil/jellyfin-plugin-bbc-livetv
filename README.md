@@ -1,6 +1,6 @@
 # BBC iPlayer Live TV for Jellyfin
 
-A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the programme guide from iPlayer. No tuner, M3U or XMLTV setup is needed: the plugin is a Live TV service of its own.
+A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the programme guide from iPlayer. The plugin adds an M3U tuner and an XMLTV guide to Jellyfin's Live TV settings for you, so the BBC channels are ordinary tuner channels: Jellyfin's DVR can record them, one-off or as a series.
 
 Channels: BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C. Optionally, BBC One Scotland, Wales and Northern Ireland and BBC Two Wales and Northern Ireland.
 
@@ -8,10 +8,13 @@ Channels: BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC,
 
 ## How it works
 
-The approach follows the live TV part of [iPlayarr](https://github.com/Nikorag/iplayarr) (GPL-3.0):
+The approach follows the live TV part of [iPlayarr](https://github.com/Nikorag/iplayarr) (GPL-3.0). The plugin serves three things from Jellyfin itself, protected by a key it makes on first start:
 
-- **Streams**: each channel's HLS playlists come from the BBC media selector (`open.live.bbc.co.uk/mediaselector/6/.../mediaset/iptv-all/vpid/<vpid>/format/json`). The plugin takes the first CDN that answers and picks the best variant (or the best under the bitrate you set), then hands it to Jellyfin, which remuxes or transcodes it for the client.
-- **Guide**: each channel's schedule comes from iPlayer's `ibl.api.bbc.co.uk/ibl/v1/channels/<id>/schedule/<date>`, with titles, episode titles, synopses, categories and images.
+- `/BbcLiveTv/playlist.m3u`: the channels, for Jellyfin's M3U tuner.
+- `/BbcLiveTv/guide.xml`: the programme guide in XMLTV, read from iPlayer's `ibl.api.bbc.co.uk/ibl/v1/channels/<id>/schedule/<date>`, with titles, episode titles, synopses, categories, images, series and episode numbers where iPlayer gives them, and repeat flags.
+- `/BbcLiveTv/stream/<channel>.m3u8`: a channel's stream. The plugin asks the BBC media selector (`open.live.bbc.co.uk/mediaselector/6/.../mediaset/iptv-all/vpid/<vpid>/format/json`) for the channel's HLS streams, takes the first CDN that answers, picks the best variant (or the best under the quality cap) and hands Jellyfin a playlist pointing straight at the BBC.
+
+On start-up the plugin adds a tuner called **BBC iPlayer (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and keeps their URLs up to date. Saving the plugin's settings refreshes the guide. If you remove them, they come back on the next restart. The plugin's settings page shows both URLs if you ever want to add them by hand.
 
 ## Install
 
@@ -21,7 +24,7 @@ The approach follows the live TV part of [iPlayarr](https://github.com/Nikorag/i
    `https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/manifest.json`
 2. Find **BBC iPlayer Live TV** in the catalogue (category Live TV) and install it.
 3. Restart Jellyfin.
-4. Run **Dashboard > Scheduled Tasks > Refresh Guide**. The channels then appear in **Live TV**.
+4. The plugin adds its tuner and guide and refreshes the guide. The channels then appear in **Live TV**.
 
 Jellyfin picks the right build for its version: builds whose third version number is even (e.g. 1.1.0.0) are for 10.11.x, odd ones (e.g. 1.1.1.0) are for 12.x.
 
@@ -39,8 +42,6 @@ Dashboard > Plugins > BBC iPlayer Live TV:
 - Cap the stream quality.
 - Turn programme images in the guide on or off.
 
-Run **Refresh Guide** after changing channels.
-
 **Guide hours** sets how far ahead the guide goes: 28 hours by default. Set it to 0 to follow Jellyfin's own **Dashboard > Live TV > Guide data days** instead. Jellyfin's setting still applies as an upper limit, and iPlayer publishes about a week ahead.
 
 ## Build
@@ -53,7 +54,6 @@ dotnet test
 
 ## Limitations
 
-- Recording BBC channels with Jellyfin's DVR isn't supported. Most programmes are on iPlayer afterwards.
 - The regional channels' ids are less well tested than the national ones.
 
 ## Releasing

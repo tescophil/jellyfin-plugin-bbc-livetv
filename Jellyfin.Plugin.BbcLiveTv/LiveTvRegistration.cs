@@ -1,0 +1,263 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using MediaBrowser.Common.Configuration;
+using MediaBrowser.Controller;
+using MediaBrowser.Controller.LiveTv;
+using MediaBrowser.Model.LiveTv;
+using MediaBrowser.Model.Plugins;
+using MediaBrowser.Model.Tasks;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.BbcLiveTv;
+
+/// <summary>
+/// Adds the plugin's M3U tuner and XMLTV guide provider to Jellyfin's Live TV settings, and keeps them up to date,
+/// so that the BBC channels are ordinary tuner channels that Jellyfin's DVR can record.
+/// </summary>
+public sealed class LiveTvRegistration : IHostedService, IDisposable
+{
+    /// <summary>
+    /// The name the tuner is given in Jellyfin's Live TV settings.
+    /// </summary>
+    public const string TunerName = "BBC iPlayer (plugin)";
+
+    private const string PathMarker = "/BbcLiveTv/";
+
+    private readonly ITunerHostManager _tunerHostManager;
+    private readonly IListingsManager _listingsManager;
+    private readonly IConfigurationManager _configurationManager;
+    private readonly IServerApplicationHost _applicationHost;
+    private readonly IApplicationPaths _applicationPaths;
+    private readonly ITaskManager _taskManager;
+    private readonly IHostApplicationLifetime _lifetime;
+    private readonly ILogger<LiveTvRegistration> _logger;
+    private readonly SemaphoreSlim _lock = new(1, 1);
+    private CancellationTokenRegistration _startedRegistration;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="LiveTvRegistration"/> class.
+    /// </summary>
+    /// <param name="tunerHostManager">Instance of the <see cref="ITunerHostManager"/> interface.</param>
+    /// <param name="listingsManager">Instance of the <see cref="IListingsManager"/> interface.</param>
+    /// <param name="configurationManager">Instance of the <see cref="IConfigurationManager"/> interface.</param>
+    /// <param name="applicationHost">Instance of the <see cref="IServerApplicationHost"/> interface.</param>
+    /// <param name="applicationPaths">Instance of the <see cref="IApplicationPaths"/> interface.</param>
+    /// <param name="taskManager">Instance of the <see cref="ITaskManager"/> interface.</param>
+    /// <param name="lifetime">Instance of the <see cref="IHostApplicationLifetime"/> interface.</param>
+    /// <param name="logger">Instance of the <see cref="ILogger{LiveTvRegistration}"/> interface.</param>
+    public LiveTvRegistration(
+        ITunerHostManager tunerHostManager,
+        IListingsManager listingsManager,
+        IConfigurationManager configurationManager,
+        IServerApplicationHost applicationHost,
+        IApplicationPaths applicationPaths,
+        ITaskManager taskManager,
+        IHostApplicationLifetime lifetime,
+        ILogger<LiveTvRegistration> logger)
+    {
+        _tunerHostManager = tunerHostManager;
+        _listingsManager = listingsManager;
+        _configurationManager = configurationManager;
+        _applicationHost = applicationHost;
+        _applicationPaths = applicationPaths;
+        _taskManager = taskManager;
+        _lifetime = lifetime;
+        _logger = logger;
+    }
+
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        // Jellyfin checks a new M3U tuner by downloading its playlist, so wait until the server is listening
+        // (and Jellyfin answers 503 until it has finished starting up, so keep trying for a while)
+        _startedRegistration = _lifetime.ApplicationStarted.Register(() => _ = RegisterWhenReadyAsync());
+
+        if (Plugin.Instance is { } plugin)
+        {
+            plugin.ConfigurationChanged += OnConfigurationChanged;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        if (Plugin.Instance is { } plugin)
+        {
+            plugin.ConfigurationChanged -= OnConfigurationChanged;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _startedRegistration.Dispose();
+        _lock.Dispose();
+    }
+
+    private async Task RegisterWhenReadyAsync()
+    {
+        for (var attempt = 1; attempt <= 30; attempt++)
+        {
+            if (await RegisterAsync(false, attempt == 30).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(10), _lifetime.ApplicationStopping).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Makes sure the tuner and guide provider exist and point at this server.
+    /// </summary>
+    /// <param name="settingsChanged">Whether the plugin's settings have just changed, so the guide must be reloaded.</param>
+    /// <param name="logFailure">Whether to log a failure as an error.</param>
+    /// <returns>Whether it worked.</returns>
+    public async Task<bool> RegisterAsync(bool settingsChanged, bool logFailure = true)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null)
+        {
+            return false;
+        }
+
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var config = plugin.Configuration;
+            if (string.IsNullOrEmpty(config.ApiKey))
+            {
+                config.ApiKey = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+                plugin.SaveConfiguration();
+            }
+
+            var baseUrl = _applicationHost.GetApiUrlForLocalAccess(null, false).TrimEnd('/') + "/BbcLiveTv";
+            var playlistUrl = $"{baseUrl}/playlist.m3u?key={config.ApiKey}";
+            var guideUrl = $"{baseUrl}/guide.xml?key={config.ApiKey}";
+            var liveTv = _configurationManager.GetConfiguration<LiveTvOptions>("livetv");
+
+            var tuner = liveTv.TunerHosts.FirstOrDefault(t => string.Equals(t.Id, config.TunerHostId, StringComparison.OrdinalIgnoreCase))
+                ?? liveTv.TunerHosts.FirstOrDefault(t => string.Equals(t.Type, "m3u", StringComparison.OrdinalIgnoreCase) && (t.Url ?? string.Empty).Contains(PathMarker, StringComparison.OrdinalIgnoreCase));
+            var changed = settingsChanged;
+            if (tuner is null || !string.Equals(tuner.Url, playlistUrl, StringComparison.Ordinal))
+            {
+                tuner ??= new TunerHostInfo
+                {
+                    Type = "m3u",
+                    FriendlyName = TunerName,
+                    AllowHWTranscoding = true,
+                    AllowFmp4TranscodingContainer = false,
+                    AllowStreamSharing = false,
+                    TunerCount = 0,
+                    ImportFavoritesOnly = false,
+                };
+                tuner.Url = playlistUrl;
+                tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
+                _logger.LogInformation("BBC Live TV: set up the M3U tuner at {Url}", baseUrl);
+                changed = true;
+            }
+
+            if (!string.Equals(config.TunerHostId, tuner.Id, StringComparison.Ordinal))
+            {
+                config.TunerHostId = tuner.Id;
+                plugin.SaveConfiguration();
+            }
+
+            var listings = liveTv.ListingProviders.FirstOrDefault(l => string.Equals(l.Id, config.ListingsProviderId, StringComparison.OrdinalIgnoreCase))
+                ?? liveTv.ListingProviders.FirstOrDefault(l => string.Equals(l.Type, "xmltv", StringComparison.OrdinalIgnoreCase) && (l.Path ?? string.Empty).Contains(PathMarker, StringComparison.OrdinalIgnoreCase));
+            if (listings is null
+                || !string.Equals(listings.Path, guideUrl, StringComparison.Ordinal)
+                || !listings.EnabledTuners.Contains(tuner.Id, StringComparer.OrdinalIgnoreCase))
+            {
+                listings ??= new ListingsProviderInfo
+                {
+                    Type = "xmltv",
+                    EnableAllTuners = false,
+                    NewsCategories = ["News", "News & Current Affairs"],
+                    SportsCategories = ["Sport", "Sports"],
+                    KidsCategories = ["Children", "Children's", "CBBC", "CBeebies"],
+                    MovieCategories = ["Film", "Films"],
+                };
+                listings.Path = guideUrl;
+                listings.EnabledTuners = [.. listings.EnabledTuners.Where(t => !string.IsNullOrEmpty(t)), tuner.Id];
+                listings.EnabledTuners = listings.EnabledTuners.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                listings = await _listingsManager.SaveListingProvider(listings, false, false).ConfigureAwait(false);
+                _logger.LogInformation("BBC Live TV: set up the XMLTV guide at {Url}", baseUrl);
+                changed = true;
+            }
+
+            if (!string.Equals(config.ListingsProviderId, listings.Id, StringComparison.Ordinal))
+            {
+                config.ListingsProviderId = listings.Id;
+                plugin.SaveConfiguration();
+            }
+
+            if (changed)
+            {
+                // Jellyfin keeps a downloaded XMLTV guide for an hour, so drop it to pick up new settings now
+                var cached = Path.Join(_applicationPaths.CachePath, "xmltv", listings.Id + ".xml");
+                if (File.Exists(cached))
+                {
+                    File.Delete(cached);
+                }
+
+                RefreshGuide();
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            if (logFailure)
+            {
+                _logger.LogError(ex, "BBC Live TV: couldn't add the tuner and guide to Live TV. Add them by hand from the plugin's settings page.");
+            }
+            else
+            {
+                _logger.LogDebug(ex, "BBC Live TV: couldn't add the tuner and guide to Live TV yet");
+            }
+
+            return false;
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private void OnConfigurationChanged(object? sender, BasePluginConfiguration e)
+    {
+        // Saving our own ids from RegisterAsync raises this too; it's harmless as nothing will have changed
+        if (_lock.CurrentCount == 0)
+        {
+            return;
+        }
+
+        _ = RegisterAsync(true);
+    }
+
+    private void RefreshGuide()
+    {
+        var task = _taskManager.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.Ordinal));
+        if (task is not null)
+        {
+            _taskManager.QueueScheduledTask(task.ScheduledTask, new TaskOptions());
+        }
+    }
+}

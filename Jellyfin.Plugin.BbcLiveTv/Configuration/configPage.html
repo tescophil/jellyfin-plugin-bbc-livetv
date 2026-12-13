@@ -11,8 +11,12 @@
                 <form id="BbcLiveTvConfigForm">
                     <div class="verticalSection">
                         <h2 class="sectionTitle">BBC iPlayer Live TV</h2>
-                        <p>The BBC only streams live TV to the UK, so this Jellyfin server needs a UK internet connection.
-                        After saving, run <b>Refresh Guide</b> under Scheduled Tasks to update Live TV.</p>
+                        <p>The BBC only streams live TV to the UK, so this Jellyfin server needs a UK internet connection.</p>
+                        <p>The plugin adds a tuner called <b>BBC iPlayer (plugin)</b> and an XMLTV guide under Live TV, so the channels can be recorded like any other tuner's.
+                        Saving here refreshes the guide.</p>
+                        <p class="fieldDescription">If the tuner or guide is missing, add them by hand under Live TV:<br />
+                        M3U tuner: <code id="BbcPlaylistUrl"></code><br />
+                        XMLTV guide: <code id="BbcGuideUrl"></code></p>
                     </div>
 
                     <h3>Channels</h3>
@@ -36,7 +40,7 @@
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="GuideHours">Guide hours</label>
                         <input id="GuideHours" type="number" is="emby-input" min="0" max="240" step="1" />
-                        <div class="fieldDescription">How many hours ahead the guide shows. 0 uses Jellyfin's own Guide data days setting. iPlayer publishes about 7 days (168 hours) ahead.</div>
+                        <div class="fieldDescription">How many hours ahead the guide shows. 0 loads everything iPlayer has. iPlayer publishes about 7 days (168 hours) ahead.</div>
                     </div>
 
                     <div class="selectContainer">
@@ -90,6 +94,9 @@
                         document.querySelector('#EnableProgrammeImages').checked = config.EnableProgrammeImages;
                         document.querySelector('#MaxBitrate').value = String(config.MaxBitrate || 0);
                         document.querySelector('#GuideHours').value = config.GuideHours;
+                        var base = ApiClient.serverAddress() + '/BbcLiveTv';
+                        document.querySelector('#BbcPlaylistUrl').textContent = base + '/playlist.m3u?key=' + config.ApiKey;
+                        document.querySelector('#BbcGuideUrl').textContent = base + '/guide.xml?key=' + config.ApiKey;
                         Dashboard.hideLoadingMsg();
                     });
                 });
