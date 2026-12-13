@@ -1,0 +1,28 @@
+[
+  {
+    "guid": "fbc49284-c2ba-4dac-856c-6934c7dcf709",
+    "name": "BBC iPlayer Live TV",
+    "description": "Adds BBC One, Two, Three, Four, News, Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C to Jellyfin Live TV, with the iPlayer programme guide. The Jellyfin server needs a UK internet connection.",
+    "overview": "BBC live TV channels and iPlayer guide in Jellyfin Live TV",
+    "owner": "tescophil",
+    "category": "LiveTV",
+    "versions": [
+      {
+        "version": "1.0.1.0",
+        "changelog": "First release (Jellyfin 12).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.0.1.0_jellyfin-12.zip",
+        "checksum": "eaf5d521f528b2be6008dbc362c81672",
+        "timestamp": "2026-12-13T09:40:00Z"
+      },
+      {
+        "version": "1.0.0.0",
+        "changelog": "First release (Jellyfin 10.11).",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.0.0.0_jellyfin-10.11.zip",
+        "checksum": "ef87f9b78cc7e1580b65057b432d61e3",
+        "timestamp": "2026-12-13T09:40:00Z"
+      }
+    ]
+  }
+]

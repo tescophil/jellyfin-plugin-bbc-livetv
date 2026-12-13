@@ -15,17 +15,19 @@ The approach follows the live TV part of [iPlayarr](https://github.com/Nikorag/i
 
 ## Install
 
-Pick the zip that matches your Jellyfin version:
+### From the plugin repository (recommended)
 
-| Jellyfin | Zip |
-| --- | --- |
-| 10.11.x | `bbc-iplayer-livetv_1.0.0.0_jellyfin-10.11.zip` |
-| 12.x | `bbc-iplayer-livetv_1.0.0.0_jellyfin-12.zip` |
-
-1. Stop Jellyfin.
-2. Unzip into a new folder in Jellyfin's `plugins` folder, e.g. `/var/lib/jellyfin/plugins/BBC iPlayer Live TV_1.0.0.0/` (Docker: `/config/plugins/...`).
-3. Start Jellyfin. The plugin shows under **Dashboard > Plugins**.
+1. In Jellyfin, go to **Dashboard > Plugins > Repositories** (or **Catalog > Settings** on newer versions) and add:
+   `https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/manifest.json`
+2. Find **BBC iPlayer Live TV** in the catalogue (category Live TV) and install it.
+3. Restart Jellyfin.
 4. Run **Dashboard > Scheduled Tasks > Refresh Guide**. The channels then appear in **Live TV**.
+
+Jellyfin picks the right build for its version: 1.0.0.0 is for 10.11.x, 1.0.1.0 is for 12.x.
+
+### By hand
+
+Unzip the build for your Jellyfin version from `dist/` into a new folder in Jellyfin's `plugins` folder (e.g. `/var/lib/jellyfin/plugins/BBC iPlayer Live TV/`, or `/config/plugins/...` in Docker), restart Jellyfin and run **Refresh Guide**.
 
 ## Settings
 
