@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.5.1.0",
+        "changelog": "Status page in the dashboard menu (who's watching, recordings, stream health), with settings on their own page.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.5.1.0_jellyfin-12.zip",
+        "checksum": "198797e58f4765e7d26b894c229dd86b",
+        "timestamp": "2026-12-13T12:06:59Z"
+      },
+      {
+        "version": "1.5.0.0",
+        "changelog": "Status page in the dashboard menu (who's watching, recordings, stream health), with settings on their own page.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.5.0.0_jellyfin-10.11.zip",
+        "checksum": "7d75bb22db1c3d69bd47b43af1e323a7",
+        "timestamp": "2026-12-13T12:06:59Z"
+      },
+      {
         "version": "1.4.1.0",
         "changelog": "Channels now come through an M3U tuner and XMLTV guide that the plugin sets up, so Jellyfin's DVR can record them.",
         "targetAbi": "12.0.0.0",

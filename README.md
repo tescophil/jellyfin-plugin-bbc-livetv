@@ -32,9 +32,17 @@ Jellyfin picks the right build for its version: builds whose third version numbe
 
 Unzip the build for your Jellyfin version from `dist/` into a new folder in Jellyfin's `plugins` folder (e.g. `/var/lib/jellyfin/plugins/BBC iPlayer Live TV/`, or `/config/plugins/...` in Docker), restart Jellyfin and run **Refresh Guide**.
 
+## Status page
+
+**BBC iPlayer Live TV** appears in the dashboard's menu, under Plugins. It shows, refreshing every few seconds:
+
+- who is watching which BBC channel, on which device and app, and whether it's transcoding;
+- what's recording now, what's coming up, and the series recordings on BBC channels;
+- each channel's stream health: when it was last streamed and the last error from the BBC.
+
 ## Settings
 
-Dashboard > Plugins > BBC iPlayer Live TV:
+Open **Settings** from the status page:
 
 - Turn channels on or off.
 - Add the nations' own BBC One and BBC Two.

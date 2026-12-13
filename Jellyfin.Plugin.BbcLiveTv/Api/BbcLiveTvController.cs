@@ -23,16 +23,19 @@ namespace Jellyfin.Plugin.BbcLiveTv.Api;
 public class BbcLiveTvController : ControllerBase
 {
     private readonly BbcClient _bbc;
+    private readonly StreamStats _stats;
     private readonly ILogger<BbcLiveTvController> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BbcLiveTvController"/> class.
     /// </summary>
     /// <param name="bbc">The BBC client.</param>
+    /// <param name="stats">The stream stats.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{BbcLiveTvController}"/> interface.</param>
-    public BbcLiveTvController(BbcClient bbc, ILogger<BbcLiveTvController> logger)
+    public BbcLiveTvController(BbcClient bbc, StreamStats stats, ILogger<BbcLiveTvController> logger)
     {
         _bbc = bbc;
+        _stats = stats;
         _logger = logger;
     }
 
@@ -103,6 +106,7 @@ public class BbcLiveTvController : ControllerBase
         try
         {
             var (playlist, fallbackUrl) = await _bbc.GetStreamPlaylistAsync(channel, config.MaxBitrate, cancellationToken).ConfigureAwait(false);
+            _stats.Record(channel.Id, null);
             if (playlist is null)
             {
                 return Redirect(fallbackUrl);
@@ -115,6 +119,7 @@ public class BbcLiveTvController : ControllerBase
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "BBC Live TV: couldn't open {Channel}", channel.Name);
+            _stats.Record(channel.Id, ex.Message);
             return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
         }
     }

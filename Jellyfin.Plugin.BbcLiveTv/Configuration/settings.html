@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>BBC iPlayer Live TV</title>
+    <title>BBC iPlayer Live TV Settings</title>
 </head>
 <body>
     <div id="BbcLiveTvConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
@@ -10,7 +10,10 @@
             <div class="content-primary">
                 <form id="BbcLiveTvConfigForm">
                     <div class="verticalSection">
-                        <h2 class="sectionTitle">BBC iPlayer Live TV</h2>
+                        <div style="display:flex;align-items:center;gap:1em;flex-wrap:wrap;">
+                            <h2 class="sectionTitle" style="margin:0;">BBC iPlayer Live TV settings</h2>
+                            <button is="emby-button" type="button" class="raised button-alt" id="BbcOpenStatus"><span>Status</span></button>
+                        </div>
                         <p>The BBC only streams live TV to the UK, so this Jellyfin server needs a UK internet connection.</p>
                         <p>The plugin adds a tuner called <b>BBC iPlayer (plugin)</b> and an XMLTV guide under Live TV, so the channels can be recorded like any other tuner's.
                         Saving here refreshes the guide.</p>
@@ -81,6 +84,10 @@
                         '<span>' + c[1] + '</span></label></div>';
                 }).join('');
             })();
+
+            document.querySelector('#BbcOpenStatus').addEventListener('click', function () {
+                Dashboard.navigate('configurationpage?name=BbcLiveTv');
+            });
 
             document.querySelector('#BbcLiveTvConfigPage')
                 .addEventListener('pageshow', function () {

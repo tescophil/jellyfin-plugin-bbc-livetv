@@ -64,6 +64,18 @@ public sealed record BbcChannel(
     ];
 
     /// <summary>
+    /// Finds the channel behind one of Jellyfin's Live TV channels, from the id Jellyfin's M3U tuner gave it
+    /// (the playlist's tvg-id, possibly with a prefix).
+    /// </summary>
+    /// <param name="externalId">The Live TV channel's external id.</param>
+    /// <returns>The channel, or <c>null</c> if it isn't a BBC channel.</returns>
+    public static BbcChannel? FromExternalId(string? externalId)
+        => string.IsNullOrEmpty(externalId)
+            ? null
+            : All.FirstOrDefault(channel => string.Equals(externalId, channel.Id, StringComparison.OrdinalIgnoreCase)
+                || externalId.EndsWith("_" + channel.Id, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
     /// Finds a channel by its id.
     /// </summary>
     /// <param name="id">The channel's id.</param>

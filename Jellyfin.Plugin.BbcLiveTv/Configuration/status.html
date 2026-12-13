@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>BBC iPlayer Live TV</title>
+</head>
+<body>
+    <div id="BbcLiveTvStatusPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
+        <style>
+            #BbcLiveTvStatusPage .bbc-head { display: flex; align-items: center; gap: 1em; flex-wrap: wrap; margin-bottom: 1em; }
+            #BbcLiveTvStatusPage .bbc-head h2 { margin: 0; flex: 1; }
+            #BbcLiveTvStatusPage .bbc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: .8em; margin-bottom: 1.5em; }
+            #BbcLiveTvStatusPage .bbc-tile { background: rgba(127,127,127,.12); border-radius: .5em; padding: .8em 1em; }
+            #BbcLiveTvStatusPage .bbc-tile b { display: block; font-size: 2em; line-height: 1.1; }
+            #BbcLiveTvStatusPage .bbc-tile span { opacity: .75; }
+            #BbcLiveTvStatusPage h3 { margin: 1.4em 0 .5em; }
+            #BbcLiveTvStatusPage table { width: 100%; border-collapse: collapse; }
+            #BbcLiveTvStatusPage th, #BbcLiveTvStatusPage td { text-align: left; padding: .5em .6em; border-bottom: 1px solid rgba(127,127,127,.2); vertical-align: top; }
+            #BbcLiveTvStatusPage th { font-weight: 500; opacity: .7; }
+            #BbcLiveTvStatusPage .bbc-empty { opacity: .6; padding: .5em 0; }
+            #BbcLiveTvStatusPage .bbc-sub { opacity: .65; font-size: .9em; }
+            #BbcLiveTvStatusPage .bbc-badge { display: inline-block; border-radius: .3em; padding: .05em .45em; font-size: .8em; font-weight: 600; margin-right: .3em; }
+            #BbcLiveTvStatusPage .bbc-rec { background: #d32f2f; color: #fff; }
+            #BbcLiveTvStatusPage .bbc-live { background: #00a4dc; color: #fff; }
+            #BbcLiveTvStatusPage .bbc-err { background: #f9a825; color: #000; }
+            #BbcLiveTvStatusPage .bbc-paused { background: rgba(127,127,127,.4); }
+            #BbcLiveTvStatusPage .bbc-channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(13em, 1fr)); gap: .8em; }
+            #BbcLiveTvStatusPage .bbc-channel { background: rgba(127,127,127,.12); border-radius: .5em; padding: .8em; }
+            #BbcLiveTvStatusPage .bbc-channel img { height: 2.6em; max-width: 100%; object-fit: contain; display: block; margin-bottom: .5em; }
+            #BbcLiveTvStatusPage .bbc-channel .bbc-name { font-weight: 600; }
+        </style>
+        <div data-role="content">
+            <div class="content-primary">
+                <div class="bbc-head">
+                    <h2 class="sectionTitle">BBC iPlayer Live TV</h2>
+                    <span class="bbc-sub" id="BbcUpdated"></span>
+                    <button is="emby-button" type="button" class="raised button-alt" id="BbcOpenSettings"><span>Settings</span></button>
+                </div>
+
+                <div class="bbc-tiles">
+                    <div class="bbc-tile"><b id="BbcWatchingCount">-</b><span>Watching</span></div>
+                    <div class="bbc-tile"><b id="BbcRecordingCount">-</b><span>Recording</span></div>
+                    <div class="bbc-tile"><b id="BbcScheduledCount">-</b><span>Scheduled</span></div>
+                    <div class="bbc-tile"><b id="BbcChannelCount">-</b><span>Channels</span></div>
+                </div>
+
+                <h3>Watching now</h3>
+                <div id="BbcWatching"></div>
+
+                <h3>Recording now</h3>
+                <div id="BbcRecordings"></div>
+
+                <h3>Coming up</h3>
+                <div id="BbcScheduled"></div>
+
+                <h3>Series recordings</h3>
+                <div id="BbcSeries"></div>
+
+                <h3>Channels</h3>
+                <div id="BbcChannels" class="bbc-channels"></div>
+                <p class="bbc-sub">Stream counts are since Jellyfin last started.</p>
+            </div>
+        </div>
+        <script type="text/javascript">
+            (function () {
+                var page = document.querySelector('#BbcLiveTvStatusPage');
+                var timer = null;
+
+                function esc(value) {
+                    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+                        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                    });
+                }
+
+                function time(value) {
+                    return value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                }
+
+                function when(value) {
+                    if (!value) {
+                        return 'never';
+                    }
+
+                    var d = new Date(value);
+                    var today = new Date().toDateString() === d.toDateString();
+                    return today ? time(value) : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + time(value);
+                }
+
+                function table(target, headings, rows, empty) {
+                    var el = page.querySelector(target);
+                    if (!rows.length) {
+                        el.innerHTML = '<div class="bbc-empty">' + esc(empty) + '</div>';
+                        return;
+                    }
+
+                    el.innerHTML = '<table><thead><tr>' + headings.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
+                        '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') +
+                        '</tbody></table>';
+                }
+
+                function render(status) {
+                    page.querySelector('#BbcWatchingCount').textContent = status.Watching.length;
+                    page.querySelector('#BbcRecordingCount').textContent = status.Recordings.length;
+                    page.querySelector('#BbcScheduledCount').textContent = status.Scheduled.length;
+                    page.querySelector('#BbcChannelCount').textContent = status.Channels.length;
+                    page.querySelector('#BbcUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+
+                    table('#BbcWatching', ['Channel', 'Who', 'Device', 'Playback'], status.Watching.map(function (w) {
+                        return [
+                            '<span class="bbc-badge bbc-live">LIVE</span>' + (w.IsPaused ? '<span class="bbc-badge bbc-paused">PAUSED</span>' : '') + esc(w.ChannelName) +
+                                (w.Programme ? '<div class="bbc-sub">' + esc(w.Programme) + '</div>' : ''),
+                            esc(w.UserName),
+                            esc(w.DeviceName) + '<div class="bbc-sub">' + esc(w.Client) + (w.RemoteEndPoint ? ' · ' + esc(w.RemoteEndPoint) : '') + '</div>',
+                            esc({ DirectPlay: 'Direct play', DirectStream: 'Direct stream', Transcode: 'Transcoding' }[w.PlayMethod] || w.PlayMethod || '') + (w.Transcoding ? '<div class="bbc-sub">' + esc(w.Transcoding) + '</div>' : '')
+                        ];
+                    }), 'Nobody is watching a BBC channel.');
+
+                    table('#BbcRecordings', ['Programme', 'Channel', 'Time'], status.Recordings.map(function (r) {
+                        return [
+                            '<span class="bbc-badge bbc-rec">REC</span>' + esc(r.Name) + (r.EpisodeTitle ? '<div class="bbc-sub">' + esc(r.EpisodeTitle) + '</div>' : ''),
+                            esc(r.ChannelName),
+                            esc(time(r.Start)) + ' to ' + esc(time(r.End))
+                        ];
+                    }), 'Nothing is recording.');
+
+                    table('#BbcScheduled', ['Programme', 'Channel', 'When'], status.Scheduled.map(function (r) {
+                        return [
+                            esc(r.Name) + (r.IsSeries ? ' <span class="bbc-sub">(series)</span>' : '') + (r.EpisodeTitle ? '<div class="bbc-sub">' + esc(r.EpisodeTitle) + '</div>' : ''),
+                            esc(r.ChannelName),
+                            esc(when(r.Start)) + ' to ' + esc(time(r.End))
+                        ];
+                    }), 'No recordings are scheduled on BBC channels.');
+
+                    table('#BbcSeries', ['Programme', 'Channel', 'Episodes'], status.SeriesRecordings.map(function (s) {
+                        return [esc(s.Name), esc(s.ChannelName), s.NewOnly ? 'New only' : 'All'];
+                    }), 'No series recordings on BBC channels.');
+
+                    page.querySelector('#BbcChannels').innerHTML = status.Channels.map(function (c) {
+                        var badges = (c.IsRecording ? '<span class="bbc-badge bbc-rec">REC</span>' : '') +
+                            (c.Viewers ? '<span class="bbc-badge bbc-live">' + c.Viewers + ' watching</span>' : '') +
+                            (c.LastError ? '<span class="bbc-badge bbc-err" title="' + esc(c.LastError) + '">ERROR</span>' : '');
+                        return '<div class="bbc-channel">' +
+                            (c.LogoUrl ? '<img src="' + esc(c.LogoUrl) + '" alt="" loading="lazy" />' : '') +
+                            '<div class="bbc-name">' + esc(c.Number) + '. ' + esc(c.Name) + '</div>' +
+                            '<div>' + badges + '</div>' +
+                            '<div class="bbc-sub">Last streamed: ' + esc(when(c.LastOpened)) + '<br />Streams opened: ' + c.Opens +
+                            (c.Failures ? ' (' + c.Failures + ' failed)' : '') + '</div>' +
+                            (c.LastError ? '<div class="bbc-sub">Last error (' + esc(when(c.LastErrorAt)) + '): ' + esc(c.LastError) + '</div>' : '') +
+                            '</div>';
+                    }).join('');
+                }
+
+                function load() {
+                    ApiClient.getJSON(ApiClient.getUrl('BbcLiveTv/Status')).then(render, function () {
+                        page.querySelector('#BbcUpdated').textContent = 'Couldn\'t load the status';
+                    });
+                }
+
+                page.querySelector('#BbcOpenSettings').addEventListener('click', function () {
+                    Dashboard.navigate('configurationpage?name=BbcLiveTvSettings');
+                });
+
+                page.addEventListener('pageshow', function () {
+                    load();
+                    clearInterval(timer);
+                    timer = setInterval(load, 5000);
+                });
+
+                page.addEventListener('pagehide', function () {
+                    clearInterval(timer);
+                    timer = null;
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>
