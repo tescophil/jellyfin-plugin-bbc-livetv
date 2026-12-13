@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RuleSet Name="Rules for Jellyfin.Plugin.BbcLiveTv" Description="Code analysis rules" ToolsVersion="14.0">
+  <Rules AnalyzerId="StyleCop.Analyzers" RuleNamespace="StyleCop.Analyzers">
+    <!-- No file headers -->
+    <Rule Id="SA1633" Action="None" />
+    <Rule Id="SA1101" Action="None" />
+    <Rule Id="SA1309" Action="None" />
+    <Rule Id="SA1413" Action="None" />
+  </Rules>
+  <Rules AnalyzerId="Microsoft.CodeAnalysis.NetAnalyzers" RuleNamespace="Microsoft.CodeAnalysis.NetAnalyzers">
+    <!-- Library code: ConfigureAwait already used -->
+    <Rule Id="CA1848" Action="None" />
+    <Rule Id="CA2007" Action="None" />
+    <Rule Id="CA1002" Action="None" />
+    <Rule Id="CA2227" Action="None" />
+    <Rule Id="CA1819" Action="None" />
+    <Rule Id="CA1031" Action="None" />
+    <Rule Id="CA1873" Action="None" />
+  </Rules>
+</RuleSet>

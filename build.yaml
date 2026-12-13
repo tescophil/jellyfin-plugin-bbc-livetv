@@ -1,0 +1,17 @@
+---
+name: "BBC iPlayer Live TV"
+guid: "fbc49284-c2ba-4dac-856c-6934c7dcf709"
+version: "1.0.0.0"
+targetAbi: "10.11.0.0"
+framework: "net9.0"
+overview: "BBC live TV channels and iPlayer guide in Jellyfin Live TV"
+description: >
+  Adds BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC, CBeebies,
+  BBC Scotland, BBC ALBA and S4C to Jellyfin Live TV, with the programme guide from iPlayer.
+  The BBC only streams live TV to the UK, so the Jellyfin server needs a UK connection.
+category: "LiveTV"
+owner: "tescophil"
+artifacts:
+- "Jellyfin.Plugin.BbcLiveTv.dll"
+changelog: >
+  First release.

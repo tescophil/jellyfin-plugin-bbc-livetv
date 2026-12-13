@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>BBC iPlayer Live TV</title>
+</head>
+<body>
+    <div id="BbcLiveTvConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <form id="BbcLiveTvConfigForm">
+                    <div class="verticalSection">
+                        <h2 class="sectionTitle">BBC iPlayer Live TV</h2>
+                        <p>The BBC only streams live TV to the UK, so this Jellyfin server needs a UK internet connection.
+                        After saving, run <b>Refresh Guide</b> under Scheduled Tasks to update Live TV.</p>
+                    </div>
+
+                    <h3>Channels</h3>
+                    <div id="BbcChannelList"></div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="IncludeRegionalChannels" type="checkbox" is="emby-checkbox" />
+                            <span>Add the nations' own BBC One and BBC Two</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">BBC One Scotland, Wales and Northern Ireland, and BBC Two Wales and Northern Ireland.</div>
+                    </div>
+
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input id="EnableProgrammeImages" type="checkbox" is="emby-checkbox" />
+                            <span>Show programme images in the guide</span>
+                        </label>
+                    </div>
+
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="MaxBitrate">Stream quality</label>
+                        <select is="emby-select" id="MaxBitrate" class="emby-select-withcolor emby-select">
+                            <option value="0">Best available</option>
+                            <option value="6000000">Up to 6 Mbps (1080p/720p)</option>
+                            <option value="3000000">Up to 3 Mbps</option>
+                            <option value="1600000">Up to 1.6 Mbps</option>
+                            <option value="900000">Up to 0.9 Mbps</option>
+                        </select>
+                        <div class="fieldDescription">The highest quality stream Jellyfin pulls from the BBC.</div>
+                    </div>
+
+                    <div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script type="text/javascript">
+            var BbcLiveTvConfig = {
+                pluginUniqueId: 'fbc49284-c2ba-4dac-856c-6934c7dcf709',
+                channels: [
+                    ['bbc-one', 'BBC One'], ['bbc-two', 'BBC Two'], ['bbc-three', 'BBC Three'], ['bbc-four', 'BBC Four'],
+                    ['bbc-news', 'BBC News'], ['bbc-parliament', 'BBC Parliament'], ['cbbc', 'CBBC'], ['cbeebies', 'CBeebies'],
+                    ['bbc-scotland', 'BBC Scotland'], ['bbc-alba', 'BBC ALBA'], ['s4c', 'S4C']
+                ]
+            };
+
+            (function () {
+                var list = document.querySelector('#BbcChannelList');
+                list.innerHTML = BbcLiveTvConfig.channels.map(function (c) {
+                    return '<div class="checkboxContainer"><label class="emby-checkbox-label">' +
+                        '<input type="checkbox" is="emby-checkbox" data-channel="' + c[0] + '" />' +
+                        '<span>' + c[1] + '</span></label></div>';
+                }).join('');
+            })();
+
+            document.querySelector('#BbcLiveTvConfigPage')
+                .addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(BbcLiveTvConfig.pluginUniqueId).then(function (config) {
+                        var disabled = config.DisabledChannels || [];
+                        document.querySelectorAll('#BbcChannelList input[data-channel]').forEach(function (box) {
+                            box.checked = disabled.indexOf(box.getAttribute('data-channel')) === -1;
+                        });
+                        document.querySelector('#IncludeRegionalChannels').checked = config.IncludeRegionalChannels;
+                        document.querySelector('#EnableProgrammeImages').checked = config.EnableProgrammeImages;
+                        document.querySelector('#MaxBitrate').value = String(config.MaxBitrate || 0);
+                        Dashboard.hideLoadingMsg();
+                    });
+                });
+
+            document.querySelector('#BbcLiveTvConfigForm')
+                .addEventListener('submit', function (e) {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(BbcLiveTvConfig.pluginUniqueId).then(function (config) {
+                        config.DisabledChannels = [];
+                        document.querySelectorAll('#BbcChannelList input[data-channel]').forEach(function (box) {
+                            if (!box.checked) {
+                                config.DisabledChannels.push(box.getAttribute('data-channel'));
+                            }
+                        });
+                        config.IncludeRegionalChannels = document.querySelector('#IncludeRegionalChannels').checked;
+                        config.EnableProgrammeImages = document.querySelector('#EnableProgrammeImages').checked;
+                        config.MaxBitrate = parseInt(document.querySelector('#MaxBitrate').value, 10) || 0;
+                        ApiClient.updatePluginConfiguration(BbcLiveTvConfig.pluginUniqueId, config).then(function (result) {
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                        });
+                    });
+
+                    e.preventDefault();
+                    return false;
+                });
+        </script>
+    </div>
+</body>
+</html>
