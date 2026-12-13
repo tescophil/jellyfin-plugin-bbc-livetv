@@ -25,6 +25,7 @@ timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%
 os.makedirs("dist", exist_ok=True)
 manifest = json.load(open("manifest.json"))
 entry = manifest[0]
+entry["imageUrl"] = f"https://raw.githubusercontent.com/{REPO}/main/images/logo.png"
 
 for jellyfin, abi, bump in TARGETS:
     ver = f"{major}.{minor}.{patch + bump}.0"
@@ -35,10 +36,11 @@ for jellyfin, abi, bump in TARGETS:
     meta = {"category": "LiveTV", "changelog": changelog, "description": entry["description"], "guid": GUID,
             "name": NAME, "overview": entry["overview"], "owner": entry["owner"], "targetAbi": abi,
             "timestamp": timestamp, "version": ver, "status": "Active", "autoUpdate": True,
-            "assemblies": ["Jellyfin.Plugin.BbcLiveTv.dll"]}
+            "assemblies": ["Jellyfin.Plugin.BbcLiveTv.dll"], "imagePath": "logo.png"}
     path = f"dist/bbc-iplayer-livetv_{ver}_jellyfin-{jellyfin}.zip"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(os.path.join(out, "Jellyfin.Plugin.BbcLiveTv.dll"), "Jellyfin.Plugin.BbcLiveTv.dll")
+        z.write("images/logo.png", "logo.png")
         z.writestr("meta.json", json.dumps(meta, indent=2))
     entry["versions"] = [v for v in entry["versions"] if v["version"] != ver]
     entry["versions"].append({"version": ver, "changelog": changelog, "targetAbi": abi,

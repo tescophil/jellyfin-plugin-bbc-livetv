@@ -40,6 +40,8 @@ Dashboard > Plugins > BBC iPlayer Live TV:
 
 Run **Refresh Guide** after changing channels.
 
+How far ahead the guide goes is Jellyfin's own setting, **Dashboard > Live TV > Guide data days** (7 days if not set). iPlayer publishes about a week ahead, so more than that adds nothing.
+
 ## Build
 
 ```sh
