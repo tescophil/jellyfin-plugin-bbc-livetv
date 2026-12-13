@@ -33,6 +33,12 @@
                         </label>
                     </div>
 
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="GuideHours">Guide hours</label>
+                        <input id="GuideHours" type="number" is="emby-input" min="0" max="240" step="1" />
+                        <div class="fieldDescription">How many hours ahead the guide shows. 0 uses Jellyfin's own Guide data days setting. iPlayer publishes about 7 days (168 hours) ahead.</div>
+                    </div>
+
                     <div class="selectContainer">
                         <label class="selectLabel" for="MaxBitrate">Stream quality</label>
                         <select is="emby-select" id="MaxBitrate" class="emby-select-withcolor emby-select">
@@ -83,6 +89,7 @@
                         document.querySelector('#IncludeRegionalChannels').checked = config.IncludeRegionalChannels;
                         document.querySelector('#EnableProgrammeImages').checked = config.EnableProgrammeImages;
                         document.querySelector('#MaxBitrate').value = String(config.MaxBitrate || 0);
+                        document.querySelector('#GuideHours').value = config.GuideHours;
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -100,6 +107,7 @@
                         config.IncludeRegionalChannels = document.querySelector('#IncludeRegionalChannels').checked;
                         config.EnableProgrammeImages = document.querySelector('#EnableProgrammeImages').checked;
                         config.MaxBitrate = parseInt(document.querySelector('#MaxBitrate').value, 10) || 0;
+                        config.GuideHours = Math.max(0, parseInt(document.querySelector('#GuideHours').value, 10) || 0);
                         ApiClient.updatePluginConfiguration(BbcLiveTvConfig.pluginUniqueId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);
                         });

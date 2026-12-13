@@ -35,12 +35,13 @@ Dashboard > Plugins > BBC iPlayer Live TV:
 
 - Turn channels on or off.
 - Add the nations' own BBC One and BBC Two.
+- Set how many hours of guide data to load (default 28).
 - Cap the stream quality.
 - Turn programme images in the guide on or off.
 
 Run **Refresh Guide** after changing channels.
 
-How far ahead the guide goes is Jellyfin's own setting, **Dashboard > Live TV > Guide data days** (7 days if not set). iPlayer publishes about a week ahead, so more than that adds nothing.
+**Guide hours** sets how far ahead the guide goes: 28 hours by default. Set it to 0 to follow Jellyfin's own **Dashboard > Live TV > Guide data days** instead. Jellyfin's setting still applies as an upper limit, and iPlayer publishes about a week ahead.
 
 ## Build
 

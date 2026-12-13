@@ -24,6 +24,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public int MaxBitrate { get; set; }
 
     /// <summary>
+    /// Gets or sets how many hours ahead the guide covers. 0 follows Jellyfin's own "Guide data days" setting.
+    /// </summary>
+    public int GuideHours { get; set; } = 28;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the guide shows programme images.
     /// </summary>
     public bool EnableProgrammeImages { get; set; } = true;

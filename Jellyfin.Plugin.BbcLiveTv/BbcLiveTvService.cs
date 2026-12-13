@@ -76,7 +76,17 @@ public class BbcLiveTvService : ILiveTvService
             return [];
         }
 
-        var withImages = Config.EnableProgrammeImages;
+        var config = Config;
+        var withImages = config.EnableProgrammeImages;
+        if (config.GuideHours > 0)
+        {
+            var limit = DateTime.UtcNow.AddHours(config.GuideHours);
+            if (endDateUtc > limit)
+            {
+                endDateUtc = limit;
+            }
+        }
+
         var programmes = await _bbc.GetScheduleAsync(channel, startDateUtc, endDateUtc, cancellationToken).ConfigureAwait(false);
         return programmes.Select(programme => ToProgramInfo(channel, programme, withImages)).ToList();
     }

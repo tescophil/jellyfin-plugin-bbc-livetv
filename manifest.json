@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.3.1.0",
+        "changelog": "Guide hours setting, 28 hours by default.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.3.1.0_jellyfin-12.zip",
+        "checksum": "8f29233ac23c53aa142121101295f5a6",
+        "timestamp": "2026-12-13T09:55:23Z"
+      },
+      {
+        "version": "1.3.0.0",
+        "changelog": "Guide hours setting, 28 hours by default.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.3.0.0_jellyfin-10.11.zip",
+        "checksum": "ca4fca55d58f1466cc2465a40e0f1f87",
+        "timestamp": "2026-12-13T09:55:23Z"
+      },
+      {
         "version": "1.2.1.0",
         "changelog": "Plugin logo.",
         "targetAbi": "12.0.0.0",
