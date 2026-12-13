@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.8.1.0",
+        "changelog": "Channel logos centred in the guide.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.8.1.0_jellyfin-12.zip",
+        "checksum": "0d88fd8323ce4a0c1326798b352abe6f",
+        "timestamp": "2026-12-13T13:13:02Z"
+      },
+      {
+        "version": "1.8.0.0",
+        "changelog": "Channel logos centred in the guide.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.8.0.0_jellyfin-10.11.zip",
+        "checksum": "891ac60f079d36f23b5f8e3313fcc9a5",
+        "timestamp": "2026-12-13T13:13:02Z"
+      },
+      {
         "version": "1.7.1.0",
         "changelog": "Smaller channel logos, in proportion with other channels.",
         "targetAbi": "12.0.0.0",
