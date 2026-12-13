@@ -33,6 +33,14 @@
                         <div class="fieldDescription checkboxFieldDescription">BBC One Scotland, Wales and Northern Ireland, and BBC Two Wales and Northern Ireland.</div>
                     </div>
 
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="ShowChannelNumbers" type="checkbox" is="emby-checkbox" />
+                            <span>Show channel numbers</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Numbers the channels 1 to 11 in BBC order. Without numbers, Jellyfin shows just the names and sorts them alphabetically.</div>
+                    </div>
+
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input id="EnableProgrammeImages" type="checkbox" is="emby-checkbox" />
@@ -99,6 +107,7 @@
                         });
                         document.querySelector('#IncludeRegionalChannels').checked = config.IncludeRegionalChannels;
                         document.querySelector('#EnableProgrammeImages').checked = config.EnableProgrammeImages;
+                        document.querySelector('#ShowChannelNumbers').checked = config.ShowChannelNumbers;
                         document.querySelector('#MaxBitrate').value = String(config.MaxBitrate || 0);
                         document.querySelector('#GuideHours').value = config.GuideHours;
                         var base = ApiClient.serverAddress() + '/BbcLiveTv';
@@ -120,6 +129,7 @@
                         });
                         config.IncludeRegionalChannels = document.querySelector('#IncludeRegionalChannels').checked;
                         config.EnableProgrammeImages = document.querySelector('#EnableProgrammeImages').checked;
+                        config.ShowChannelNumbers = document.querySelector('#ShowChannelNumbers').checked;
                         config.MaxBitrate = parseInt(document.querySelector('#MaxBitrate').value, 10) || 0;
                         config.GuideHours = Math.max(0, parseInt(document.querySelector('#GuideHours').value, 10) || 0);
                         ApiClient.updatePluginConfiguration(BbcLiveTvConfig.pluginUniqueId, config).then(function (result) {

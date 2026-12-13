@@ -141,7 +141,7 @@
                             (c.LastError ? '<span class="bbc-badge bbc-err" title="' + esc(c.LastError) + '">ERROR</span>' : '');
                         return '<div class="bbc-channel">' +
                             (c.LogoUrl ? '<img src="' + esc(c.LogoUrl) + '" alt="" loading="lazy" />' : '') +
-                            '<div class="bbc-name">' + esc(c.Number) + '. ' + esc(c.Name) + '</div>' +
+                            '<div class="bbc-name">' + esc(c.Name) + '</div>' +
                             '<div>' + badges + '</div>' +
                             '<div class="bbc-sub">Last streamed: ' + esc(when(c.LastOpened)) + '<br />Streams opened: ' + c.Opens +
                             (c.Failures ? ' (' + c.Failures + ' failed)' : '') + '</div>' +

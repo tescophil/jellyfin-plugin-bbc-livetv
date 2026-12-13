@@ -107,7 +107,8 @@ public class BbcClientTests
     {
         var config = new Configuration.PluginConfiguration { ApiKey = "k", DisabledChannels = ["bbc-two"] };
         var m3u = Feeds.BuildM3u(config, "http://localhost:8096/BbcLiveTv");
-        Assert.StartsWith("#EXTM3U\n#EXTINF:-1 tvg-id=\"bbc-one\" tvg-chno=\"1\" tvg-name=\"BBC One\" tvg-logo=\"https://raw.githubusercontent.com/", m3u, StringComparison.Ordinal);
+        Assert.StartsWith("#EXTM3U\n#EXTINF:-1 tvg-id=\"bbc-one\" tvg-name=\"BBC One\" tvg-logo=\"https://raw.githubusercontent.com/", m3u, StringComparison.Ordinal);
+        Assert.Contains("tvg-chno=\"1\"", Feeds.BuildM3u(new Configuration.PluginConfiguration { ApiKey = "k", ShowChannelNumbers = true }, "http://x"), StringComparison.Ordinal);
         Assert.Contains("\nhttp://localhost:8096/BbcLiveTv/stream/bbc-one.m3u8?key=k\n", m3u, StringComparison.Ordinal);
         Assert.DoesNotContain("bbc-two", m3u, StringComparison.Ordinal);
         Assert.DoesNotContain("bbc-one-wales", m3u, StringComparison.Ordinal);

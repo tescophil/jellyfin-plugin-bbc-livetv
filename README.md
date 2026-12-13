@@ -46,6 +46,7 @@ Open **Settings** from the status page:
 
 - Turn channels on or off.
 - Add the nations' own BBC One and BBC Two.
+- Show or hide channel numbers (hidden by default).
 - Set how many hours of guide data to load (default 28).
 - Cap the stream quality.
 - Turn programme images in the guide on or off.

@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.6.1.0",
+        "changelog": "Channel numbers are off by default (a setting turns them back on). The guide refreshes after an update.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.6.1.0_jellyfin-12.zip",
+        "checksum": "0a694c349831353d6a649f5e55521e49",
+        "timestamp": "2026-12-13T12:35:44Z"
+      },
+      {
+        "version": "1.6.0.0",
+        "changelog": "Channel numbers are off by default (a setting turns them back on). The guide refreshes after an update.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.6.0.0_jellyfin-10.11.zip",
+        "checksum": "56933d3a123c48e639cde853098d08ee",
+        "timestamp": "2026-12-13T12:35:44Z"
+      },
+      {
         "version": "1.5.1.0",
         "changelog": "Status page in the dashboard menu (who's watching, recordings, stream health), with settings on their own page.",
         "targetAbi": "12.0.0.0",

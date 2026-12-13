@@ -14,6 +14,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public string ApiKey { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the plugin version that last set up the tuner, so an update refreshes the guide.
+    /// </summary>
+    public string LastVersion { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the id of the M3U tuner the plugin added to Jellyfin.
     /// </summary>
     public string TunerHostId { get; set; } = string.Empty;
@@ -33,6 +38,11 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Northern Ireland) are offered alongside the national channels.
     /// </summary>
     public bool IncludeRegionalChannels { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether channels get numbers in Jellyfin (shown before their names).
+    /// </summary>
+    public bool ShowChannelNumbers { get; set; }
 
     /// <summary>
     /// Gets or sets the highest stream bitrate to use, in bits per second. 0 picks the best quality offered.

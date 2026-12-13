@@ -38,7 +38,13 @@ public static partial class Feeds
         var builder = new StringBuilder("#EXTM3U\n");
         foreach (var channel in EnabledChannels(config))
         {
-            builder.Append(CultureInfo.InvariantCulture, $"#EXTINF:-1 tvg-id=\"{channel.Id}\" tvg-chno=\"{channel.Number}\" tvg-name=\"{channel.Name}\"");
+            builder.Append(CultureInfo.InvariantCulture, $"#EXTINF:-1 tvg-id=\"{channel.Id}\"");
+            if (config.ShowChannelNumbers)
+            {
+                builder.Append(CultureInfo.InvariantCulture, $" tvg-chno=\"{channel.Number}\"");
+            }
+
+            builder.Append(CultureInfo.InvariantCulture, $" tvg-name=\"{channel.Name}\"");
             if (channel.LogoUrl is not null)
             {
                 builder.Append(CultureInfo.InvariantCulture, $" tvg-logo=\"{channel.LogoUrl}\"");

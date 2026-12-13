@@ -107,7 +107,8 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     {
         for (var attempt = 1; attempt <= 30; attempt++)
         {
-            if (await RegisterAsync(false, attempt == 30).ConfigureAwait(false))
+            // Jellyfin's scheduled tasks (Refresh Guide among them) are only set up once start-up has finished
+            if (FindRefreshGuideTask() is not null && await RegisterAsync(false, attempt == 30).ConfigureAwait(false))
             {
                 return;
             }
@@ -208,6 +209,15 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 plugin.SaveConfiguration();
             }
 
+            // A new version may change the playlist or guide, so refresh once after an update
+            var version = plugin.Version.ToString();
+            if (!string.Equals(config.LastVersion, version, StringComparison.Ordinal))
+            {
+                config.LastVersion = version;
+                plugin.SaveConfiguration();
+                changed = true;
+            }
+
             if (changed)
             {
                 // Jellyfin keeps a downloaded XMLTV guide for an hour, so drop it to pick up new settings now
@@ -252,9 +262,12 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         _ = RegisterAsync(true);
     }
 
+    private IScheduledTaskWorker? FindRefreshGuideTask()
+        => _taskManager.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.Ordinal));
+
     private void RefreshGuide()
     {
-        var task = _taskManager.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.Ordinal));
+        var task = FindRefreshGuideTask();
         if (task is not null)
         {
             _taskManager.QueueScheduledTask(task.ScheduledTask, new TaskOptions());
