@@ -23,7 +23,7 @@ The approach follows the live TV part of [iPlayarr](https://github.com/Nikorag/i
 3. Restart Jellyfin.
 4. Run **Dashboard > Scheduled Tasks > Refresh Guide**. The channels then appear in **Live TV**.
 
-Jellyfin picks the right build for its version: 1.0.0.0 is for 10.11.x, 1.0.1.0 is for 12.x.
+Jellyfin picks the right build for its version: builds whose third version number is even (e.g. 1.1.0.0) are for 10.11.x, odd ones (e.g. 1.1.1.0) are for 12.x.
 
 ### By hand
 
@@ -51,9 +51,16 @@ dotnet test
 ## Limitations
 
 - Recording BBC channels with Jellyfin's DVR isn't supported. Most programmes are on iPlayer afterwards.
-- No channel logos yet.
 - The regional channels' ids are less well tested than the national ones.
+
+## Releasing
+
+```sh
+python3 release.py 1.2.0.0 "What changed"   # builds both zips into dist/ and updates manifest.json
+```
 
 ## Licence
 
 GPL-3.0, as Jellyfin and iPlayarr are. Not affiliated with the BBC.
+
+Channel logos are loaded from [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos) and remain the trademarks of their owners.

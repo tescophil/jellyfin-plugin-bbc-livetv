@@ -60,6 +60,8 @@ public class BbcLiveTvService : ILiveTvService
                 ChannelGroup = "BBC",
                 IsHD = channel.Vpid.EndsWith("_hd", StringComparison.Ordinal),
                 Tags = channel.IsKids ? ["Kids"] : [],
+                ImageUrl = channel.LogoUrl,
+                HasImage = channel.LogoUrl is not null,
             })
             .ToList();
         return Task.FromResult<IEnumerable<ChannelInfo>>(channels);

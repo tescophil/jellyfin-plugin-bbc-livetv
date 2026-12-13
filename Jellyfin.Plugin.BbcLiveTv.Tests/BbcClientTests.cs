@@ -68,6 +68,10 @@ public class BbcClientTests
     }
 
     [Fact]
+    public void EveryChannelHasALogo()
+        => Assert.All(BbcChannel.All, c => Assert.StartsWith("https://raw.githubusercontent.com/tv-logo/tv-logos/", c.LogoUrl, StringComparison.Ordinal));
+
+    [Fact]
     public void ChannelIdsAreUnique()
         => Assert.Equal(BbcChannel.All.Count, BbcChannel.All.Select(c => c.Id).Distinct().Count());
 }
