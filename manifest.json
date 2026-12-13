@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.7.1.0",
+        "changelog": "Smaller channel logos, in proportion with other channels.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.7.1.0_jellyfin-12.zip",
+        "checksum": "08bd982b737e79513f069ebee7c69637",
+        "timestamp": "2026-12-13T12:43:56Z"
+      },
+      {
+        "version": "1.7.0.0",
+        "changelog": "Smaller channel logos, in proportion with other channels.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.7.0.0_jellyfin-10.11.zip",
+        "checksum": "dd0b75e246b506da8686fef8af0d260f",
+        "timestamp": "2026-12-13T12:43:56Z"
+      },
+      {
         "version": "1.6.1.0",
         "changelog": "Channel numbers are off by default (a setting turns them back on). The guide refreshes after an update.",
         "targetAbi": "12.0.0.0",

@@ -75,4 +75,4 @@ python3 release.py 1.2.0.0 "What changed"   # builds both zips into dist/ and up
 
 GPL-3.0, as Jellyfin and iPlayarr are. Not affiliated with the BBC.
 
-Channel logos are loaded from [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos) and remain the trademarks of their owners.
+The channel logos in `images/channels` are from [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos) (CC BY-SA), padded onto a square canvas. They remain the trademarks of their owners.

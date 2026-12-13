@@ -69,7 +69,7 @@ public class BbcClientTests
 
     [Fact]
     public void EveryChannelHasALogo()
-        => Assert.All(BbcChannel.All, c => Assert.StartsWith("https://raw.githubusercontent.com/tv-logo/tv-logos/", c.LogoUrl, StringComparison.Ordinal));
+        => Assert.All(BbcChannel.All, c => Assert.StartsWith("https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/images/channels/", c.LogoUrl, StringComparison.Ordinal));
 
     [Fact]
     public void PlaysOnlyTheChosenVariantWithAnAbsoluteUrl()

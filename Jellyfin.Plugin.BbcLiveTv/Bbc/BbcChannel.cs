@@ -15,7 +15,7 @@ namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 /// <param name="IsRegional">Whether this is a nation's own version of a national channel.</param>
 /// <param name="IsKids">Whether this is a children's channel.</param>
 /// <param name="IsNews">Whether this is a news channel.</param>
-/// <param name="Logo">The channel's logo in the tv-logo/tv-logos collection (countries/united-kingdom).</param>
+/// <param name="Logo">The channel's logo's file name in images/channels.</param>
 public sealed record BbcChannel(
     string Id,
     string Name,
@@ -28,9 +28,10 @@ public sealed record BbcChannel(
     string? Logo = null)
 {
     /// <summary>
-    /// Where the channel logos come from: https://github.com/tv-logo/tv-logos, pinned to a commit so they don't move.
+    /// Where the channel logos come from: the logos from https://github.com/tv-logo/tv-logos, padded onto a square
+    /// so that they sit in proportion with other channels' logos in Jellyfin, kept in this plugin's repository.
     /// </summary>
-    private const string LogoBase = "https://raw.githubusercontent.com/tv-logo/tv-logos/d32e347bb7c4c640dceec23957802ad9182f58a6/countries/united-kingdom/";
+    private const string LogoBase = "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/images/channels/";
 
     /// <summary>
     /// Gets the URL of the channel's logo, if it has one.
