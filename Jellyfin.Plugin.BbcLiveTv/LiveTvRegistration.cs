@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.BbcLiveTv.Status;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.LiveTv;
@@ -38,6 +39,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private readonly ILogger<LiveTvRegistration> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private CancellationTokenRegistration _startedRegistration;
+    private bool _ready;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LiveTvRegistration"/> class.
@@ -171,6 +173,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 tuner.Url = playlistUrl;
                 tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
                 _logger.LogInformation("BBC Live TV: set up the M3U tuner at {Url}", baseUrl);
+                Activity.Add(ActivityKind.Setup, $"Added the M3U tuner \"{TunerName}\" to Live TV ({baseUrl}/playlist.m3u)");
                 changed = true;
             }
 
@@ -200,6 +203,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 listings.EnabledTuners = listings.EnabledTuners.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 listings = await _listingsManager.SaveListingProvider(listings, false, false).ConfigureAwait(false);
                 _logger.LogInformation("BBC Live TV: set up the XMLTV guide at {Url}", baseUrl);
+                Activity.Add(ActivityKind.Setup, $"Added the XMLTV guide to Live TV ({baseUrl}/guide.xml)");
                 changed = true;
             }
 
@@ -213,6 +217,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             var version = plugin.Version.ToString();
             if (!string.Equals(config.LastVersion, version, StringComparison.Ordinal))
             {
+                Activity.Add(ActivityKind.Setup, $"Updated to version {version}; refreshing the guide");
                 config.LastVersion = version;
                 plugin.SaveConfiguration();
                 changed = true;
@@ -220,14 +225,19 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
 
             if (changed)
             {
-                // Jellyfin keeps a downloaded XMLTV guide for an hour, so drop it to pick up new settings now
-                var cached = Path.Join(_applicationPaths.CachePath, "xmltv", listings.Id + ".xml");
-                if (File.Exists(cached))
+                if (settingsChanged)
                 {
-                    File.Delete(cached);
+                    Activity.Add(ActivityKind.Refresh, "Settings saved; refreshing Jellyfin's guide");
                 }
 
+                DropCachedGuide(listings.Id);
                 RefreshGuide();
+            }
+
+            if (!_ready)
+            {
+                _ready = true;
+                Activity.Add(ActivityKind.Setup, $"Version {version} started; the tuner and guide are in Live TV");
             }
 
             return true;
@@ -237,6 +247,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             if (logFailure)
             {
                 _logger.LogError(ex, "BBC Live TV: couldn't add the tuner and guide to Live TV. Add them by hand from the plugin's settings page.");
+                Activity.Add(ActivityKind.Error, "Couldn't add the tuner and guide to Live TV: " + ex.Message);
             }
             else
             {
@@ -260,6 +271,62 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         }
 
         _ = RegisterAsync(true);
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the plugin's tuner is in Jellyfin's Live TV settings.
+    /// </summary>
+    /// <returns>Whether it is.</returns>
+    public bool IsRegistered()
+    {
+        var config = Plugin.Instance?.Configuration;
+        var liveTv = _configurationManager.GetConfiguration<LiveTvOptions>("livetv");
+        return liveTv.TunerHosts.Any(t => string.Equals(t.Id, config?.TunerHostId, StringComparison.OrdinalIgnoreCase)
+            || (t.Url ?? string.Empty).Contains(PathMarker, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Gets Jellyfin's Refresh Guide task's progress.
+    /// </summary>
+    /// <returns>Whether it's running, and how far it has got (percent).</returns>
+    public (bool Running, double? Progress) GuideRefreshState()
+    {
+        var task = FindRefreshGuideTask();
+        return task is null ? (false, null) : (task.State != TaskState.Idle, task.CurrentProgress);
+    }
+
+    /// <summary>
+    /// Fetches the guide from the BBC again and runs Jellyfin's Refresh Guide task.
+    /// </summary>
+    /// <returns><c>false</c> if a refresh is already running.</returns>
+    public bool RefreshGuideNow()
+    {
+        if (GuideRefreshState().Running)
+        {
+            return false;
+        }
+
+        var config = Plugin.Instance?.Configuration;
+        if (!string.IsNullOrEmpty(config?.ListingsProviderId))
+        {
+            DropCachedGuide(config.ListingsProviderId);
+        }
+
+        Activity.Add(ActivityKind.Refresh, "Guide refresh started from the status page");
+        RefreshGuide();
+        return true;
+    }
+
+    /// <summary>
+    /// Jellyfin keeps a downloaded XMLTV guide for an hour, so drop it to fetch the guide again now.
+    /// </summary>
+    private void DropCachedGuide(string listingsId)
+    {
+        var cached = Path.Join(_applicationPaths.CachePath, "xmltv", listingsId + ".xml");
+        if (File.Exists(cached))
+        {
+            File.Delete(cached);
+        }
     }
 
     private IScheduledTaskWorker? FindRefreshGuideTask()

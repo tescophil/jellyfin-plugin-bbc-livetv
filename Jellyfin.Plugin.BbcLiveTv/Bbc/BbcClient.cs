@@ -312,6 +312,7 @@ public sealed partial class BbcClient
         {
             // A missing day shouldn't take the rest of the guide down
             _logger.LogWarning(ex, "BBC Live TV: couldn't read the schedule for {Channel} on {Date}", channel.Name, date);
+            Status.Activity.Add(Status.ActivityKind.Warning, $"Couldn't read the schedule for {date}: {ex.Message}", channel.Name);
             return [];
         }
 

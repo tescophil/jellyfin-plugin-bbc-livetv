@@ -39,6 +39,24 @@ public sealed record BbcChannel(
     public string? LogoUrl => Logo is null ? null : LogoBase + Logo;
 
     /// <summary>
+    /// Gets where the channel is for: the whole UK, or one nation.
+    /// </summary>
+    public string Region => Id switch
+    {
+        "bbc-scotland" or "bbc-alba" => "Scotland",
+        "s4c" => "Wales",
+        _ when Id.EndsWith("-scotland", StringComparison.Ordinal) => "Scotland",
+        _ when Id.EndsWith("-wales", StringComparison.Ordinal) => "Wales",
+        _ when Id.EndsWith("-northern-ireland", StringComparison.Ordinal) => "Northern Ireland",
+        _ => "UK"
+    };
+
+    /// <summary>
+    /// Gets the kind of channel, for the status page.
+    /// </summary>
+    public string Group => IsKids ? "Children's" : IsNews ? "News" : IsRegional ? "Nations" : "Entertainment";
+
+    /// <summary>
     /// Gets every channel the plugin knows of.
     /// The national channels, their vpids and iPlayer ids follow iPlayarr (https://github.com/Nikorag/iplayarr, GPL-3.0).
     /// </summary>

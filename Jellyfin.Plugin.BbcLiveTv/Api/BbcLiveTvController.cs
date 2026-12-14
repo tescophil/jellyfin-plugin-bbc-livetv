@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Configuration;
+using Jellyfin.Plugin.BbcLiveTv.Status;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -106,13 +107,17 @@ public class BbcLiveTvController : ControllerBase
         try
         {
             var (playlist, fallbackUrl) = await _bbc.GetStreamPlaylistAsync(channel, config.MaxBitrate, cancellationToken).ConfigureAwait(false);
-            _stats.Record(channel.Id, null);
+            if (_stats.Record(channel.Id, null))
+            {
+                _logger.LogInformation("BBC Live TV: opening {Channel}", channel.Name);
+                Activity.Add(ActivityKind.Stream, playlist is null ? "Opened the stream (passed the BBC's playlist straight through)" : "Opened the stream", channel.Name);
+            }
+
             if (playlist is null)
             {
                 return Redirect(fallbackUrl);
             }
 
-            _logger.LogInformation("BBC Live TV: opening {Channel}", channel.Name);
             Response.Headers.CacheControl = "no-cache";
             return Content(playlist, "application/vnd.apple.mpegurl", Encoding.UTF8);
         }
@@ -120,6 +125,7 @@ public class BbcLiveTvController : ControllerBase
         {
             _logger.LogError(ex, "BBC Live TV: couldn't open {Channel}", channel.Name);
             _stats.Record(channel.Id, ex.Message);
+            Activity.Add(ActivityKind.Error, "Couldn't open the stream: " + ex.Message, channel.Name);
             return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
         }
     }

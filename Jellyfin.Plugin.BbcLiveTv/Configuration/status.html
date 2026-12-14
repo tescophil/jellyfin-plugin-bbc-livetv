@@ -5,173 +5,913 @@
     <title>BBC iPlayer Live TV</title>
 </head>
 <body>
-    <div id="BbcLiveTvStatusPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
-        <style>
-            #BbcLiveTvStatusPage .bbc-head { display: flex; align-items: center; gap: 1em; flex-wrap: wrap; margin-bottom: 1em; }
-            #BbcLiveTvStatusPage .bbc-head h2 { margin: 0; flex: 1; }
-            #BbcLiveTvStatusPage .bbc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: .8em; margin-bottom: 1.5em; }
-            #BbcLiveTvStatusPage .bbc-tile { background: rgba(127,127,127,.12); border-radius: .5em; padding: .8em 1em; }
-            #BbcLiveTvStatusPage .bbc-tile b { display: block; font-size: 2em; line-height: 1.1; }
-            #BbcLiveTvStatusPage .bbc-tile span { opacity: .75; }
-            #BbcLiveTvStatusPage h3 { margin: 1.4em 0 .5em; }
-            #BbcLiveTvStatusPage table { width: 100%; border-collapse: collapse; }
-            #BbcLiveTvStatusPage th, #BbcLiveTvStatusPage td { text-align: left; padding: .5em .6em; border-bottom: 1px solid rgba(127,127,127,.2); vertical-align: top; }
-            #BbcLiveTvStatusPage th { font-weight: 500; opacity: .7; }
-            #BbcLiveTvStatusPage .bbc-empty { opacity: .6; padding: .5em 0; }
-            #BbcLiveTvStatusPage .bbc-sub { opacity: .65; font-size: .9em; }
-            #BbcLiveTvStatusPage .bbc-badge { display: inline-block; border-radius: .3em; padding: .05em .45em; font-size: .8em; font-weight: 600; margin-right: .3em; }
-            #BbcLiveTvStatusPage .bbc-rec { background: #d32f2f; color: #fff; }
-            #BbcLiveTvStatusPage .bbc-live { background: #00a4dc; color: #fff; }
-            #BbcLiveTvStatusPage .bbc-err { background: #f9a825; color: #000; }
-            #BbcLiveTvStatusPage .bbc-paused { background: rgba(127,127,127,.4); }
-            #BbcLiveTvStatusPage .bbc-channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(13em, 1fr)); gap: .8em; }
-            #BbcLiveTvStatusPage .bbc-channel { background: rgba(127,127,127,.12); border-radius: .5em; padding: .8em; }
-            #BbcLiveTvStatusPage .bbc-channel img { height: 2.6em; max-width: 100%; object-fit: contain; display: block; margin-bottom: .5em; }
-            #BbcLiveTvStatusPage .bbc-channel .bbc-name { font-weight: 600; }
-        </style>
-        <div data-role="content">
-            <div class="content-primary">
-                <div class="bbc-head">
-                    <h2 class="sectionTitle">BBC iPlayer Live TV</h2>
-                    <span class="bbc-sub" id="BbcUpdated"></span>
-                    <button is="emby-button" type="button" class="raised button-alt" id="BbcOpenSettings"><span>Settings</span></button>
+<div id="BbcLiveTvStatusPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <style>
+        #BbcLiveTvStatusPage { --bbc-accent: #00a4dc; --bbc-card: rgba(128,128,128,.10); --bbc-line: rgba(128,128,128,.28); }
+        #BbcLiveTvStatusPage .content-primary { max-width: none; }
+        #BbcLiveTvStatusPage .bbc-header { display: flex; flex-wrap: wrap; align-items: center; gap: .9em 1.2em; margin: .4em 0 1.1em; }
+        #BbcLiveTvStatusPage .bbc-mark { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #2b2d9c, #7b2ff7 55%, #f5c518); color: #fff; flex: none; }
+        #BbcLiveTvStatusPage .bbc-mark .material-icons { font-size: 28px; }
+        #BbcLiveTvStatusPage .bbc-title h2 { margin: 0; line-height: 1.2; }
+        #BbcLiveTvStatusPage .bbc-title div { opacity: .7; font-size: .95em; margin-top: .15em; }
+        #BbcLiveTvStatusPage .bbc-chip { margin-left: auto; display: inline-flex; align-items: center; gap: .45em; padding: .35em .9em; border-radius: 2em;
+            background: var(--bbc-card); border: 1px solid var(--bbc-line); font-size: .9em; white-space: nowrap; }
+        #BbcLiveTvStatusPage .bbc-dot { width: .6em; height: .6em; border-radius: 50%; background: #888; }
+        #BbcLiveTvStatusPage .bbc-chip.ok .bbc-dot { background: #3cb45a; }
+        #BbcLiveTvStatusPage .bbc-chip.warn .bbc-dot { background: #e6aa28; }
+        #BbcLiveTvStatusPage .bbc-chip.live .bbc-dot { background: #42a5f5; box-shadow: 0 0 0 3px rgba(66,165,245,.3); }
+        #BbcLiveTvStatusPage #streamChip { margin-left: 0; cursor: pointer; color: inherit; font: inherit; font-size: .9em; }
+        #BbcLiveTvStatusPage .bbc-streams h3 { margin: 0 0 .5em; font-size: 1em; display: flex; align-items: center; gap: .4em; }
+        #BbcLiveTvStatusPage .bbc-streams .material-icons { color: #42a5f5; font-size: 1.3em; }
+        #BbcLiveTvStatusPage .bbc-cpu { margin-top: .7em; }
+        #BbcLiveTvStatusPage .bbc-cpubar { display: flex; width: 100%; height: 14px; border-radius: 7px; overflow: hidden; background: rgba(128,128,128,.18); }
+        #BbcLiveTvStatusPage .bbc-cpubar .seg { height: 100%; width: 0; transition: width .6s ease; }
+        #BbcLiveTvStatusPage .bbc-cpu .plugin { background: #42a5f5; }
+        #BbcLiveTvStatusPage .bbc-cpu .rest { background: #ffa726; }
+        #BbcLiveTvStatusPage .bbc-cpulegend { display: flex; flex-wrap: wrap; gap: .3em 1.4em; margin-top: .4em; font-size: .88em; align-items: center; }
+        #BbcLiveTvStatusPage .bbc-cpulegend i { display: inline-block; width: .8em; height: .8em; border-radius: 2px; margin-right: .4em; vertical-align: -.05em; }
+        #BbcLiveTvStatusPage .bbc-cpulegend .bbc-sub { margin-left: auto; }
+
+        #BbcLiveTvStatusPage .bbc-tabs { display: flex; flex-wrap: wrap; gap: .2em; margin: 0 0 1.3em; border-bottom: 1px solid var(--bbc-line); }
+        #BbcLiveTvStatusPage .bbc-tab { background: none; border: 0; border-bottom: 3px solid transparent; color: inherit; opacity: .65;
+            padding: .75em 1.1em; font-size: 1em; cursor: pointer; transition: opacity .15s; }
+        #BbcLiveTvStatusPage .bbc-tab:hover { opacity: .9; }
+        #BbcLiveTvStatusPage .bbc-tab.active { opacity: 1; border-bottom-color: var(--bbc-accent); font-weight: 600; }
+            background: none; border: 1px solid var(--bbc-line); border-radius: 2em; color: inherit; opacity: .8; padding: .35em .9em;
+            font-size: .88em; cursor: pointer; }
+        #BbcLiveTvStatusPage .bbc-activity { height: calc(100vh - 360px); min-height: 300px; overflow-y: auto; background: rgba(0,0,0,.35);
+            border: 1px solid var(--bbc-line); border-radius: 8px; padding: .5em .2em; font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-size: .85em; line-height: 1.5; }
+        #BbcLiveTvStatusPage .bbc-act { display: flex; gap: .8em; padding: .05em .7em; border-left: 3px solid transparent; }
+        #BbcLiveTvStatusPage .bbc-act:hover { background: rgba(128,128,128,.12); }
+        #BbcLiveTvStatusPage .bbc-act .t { opacity: .55; white-space: nowrap; }
+        #BbcLiveTvStatusPage .bbc-act .k { width: 5.2em; flex: none; font-weight: 700; text-transform: uppercase; font-size: .85em; padding-top: .1em; }
+        #BbcLiveTvStatusPage .bbc-act .c { opacity: .85; white-space: nowrap; width: 11em; max-width: 11em; overflow: hidden; text-overflow: ellipsis; flex: none; }
+        #BbcLiveTvStatusPage .bbc-act .m { flex: 1; word-break: break-word; }
+        #BbcLiveTvStatusPage .bbc-act.Info { border-left-color: #9aa0a6; } #BbcLiveTvStatusPage .bbc-act.Info .k { color: #9aa0a6; }
+        #BbcLiveTvStatusPage .bbc-act.Setup { border-left-color: #26c6da; } #BbcLiveTvStatusPage .bbc-act.Setup .k { color: #26c6da; }
+        #BbcLiveTvStatusPage .bbc-act.Refresh { border-left-color: #66bb6a; } #BbcLiveTvStatusPage .bbc-act.Refresh .k { color: #66bb6a; }
+        #BbcLiveTvStatusPage .bbc-act.Stream { border-left-color: #42a5f5; } #BbcLiveTvStatusPage .bbc-act.Stream .k { color: #42a5f5; }
+        #BbcLiveTvStatusPage .bbc-act.Ad { border-left-color: #ab47bc; } #BbcLiveTvStatusPage .bbc-act.Ad .k { color: #ce93d8; }
+        #BbcLiveTvStatusPage .bbc-act.Join { border-left-color: #7e57c2; } #BbcLiveTvStatusPage .bbc-act.Join .k { color: #b39ddb; }
+        #BbcLiveTvStatusPage .bbc-act.Silence { border-left-color: #ffca28; } #BbcLiveTvStatusPage .bbc-act.Silence .k { color: #ffca28; }
+        #BbcLiveTvStatusPage .bbc-act.Warning { border-left-color: #ff9800; } #BbcLiveTvStatusPage .bbc-act.Warning .k { color: #ffb74d; }
+        #BbcLiveTvStatusPage .bbc-act.Error { border-left-color: #ef5350; background: rgba(239,83,80,.08); } #BbcLiveTvStatusPage .bbc-act.Error .k { color: #ff8a80; }
+        #BbcLiveTvStatusPage .bbc-kinds { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: .7em; align-items: center; }
+        #BbcLiveTvStatusPage .bbc-kind { border: 1px solid var(--bbc-line); background: none; color: inherit; border-radius: 2em; padding: .2em .75em;
+            font-size: .82em; cursor: pointer; display: inline-flex; align-items: center; gap: .4em; }
+        #BbcLiveTvStatusPage .bbc-kind i { width: .7em; height: .7em; border-radius: 50%; display: inline-block; }
+        #BbcLiveTvStatusPage .bbc-kind.off { opacity: .4; }
+        #BbcLiveTvStatusPage .bbc-panel { display: none; }
+        #BbcLiveTvStatusPage .bbc-panel.active { display: block; }
+
+        #BbcLiveTvStatusPage .bbc-card { background: var(--bbc-card); border: 1px solid var(--bbc-line); border-radius: 10px; padding: 1em 1.2em; margin-bottom: 1.1em; }
+
+        #BbcLiveTvStatusPage .bbc-runbar { display: flex; flex-wrap: wrap; align-items: center; gap: .8em 1.4em; }
+        #BbcLiveTvStatusPage .bbc-runbar > div:empty { display: none; }
+        #BbcLiveTvStatusPage .bbc-progress { flex: 1 1 260px; min-width: 200px; }
+        #BbcLiveTvStatusPage .bbc-track { height: 8px; border-radius: 4px; background: rgba(128,128,128,.25); overflow: hidden; }
+        #BbcLiveTvStatusPage .bbc-fill { height: 100%; width: 0; background: var(--bbc-accent); transition: width .4s; }
+        #BbcLiveTvStatusPage .bbc-progress-text { font-size: .88em; opacity: .75; margin-top: .35em; min-height: 1.2em; }
+
+        #BbcLiveTvStatusPage .bbc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8em; margin-bottom: 1.1em; }
+        #BbcLiveTvStatusPage .bbc-stat { background: var(--bbc-card); border: 1px solid var(--bbc-line); border-left: 4px solid #888; border-radius: 10px;
+            padding: .75em 1em; cursor: pointer; text-align: left; color: inherit; font: inherit; transition: background .15s; }
+        #BbcLiveTvStatusPage .bbc-stat:hover { background: rgba(128,128,128,.18); }
+        #BbcLiveTvStatusPage .bbc-stat.selected { outline: 2px solid var(--bbc-accent); outline-offset: -1px; }
+        #BbcLiveTvStatusPage .bbc-stat .n { font-size: 1.8em; font-weight: 700; line-height: 1.1; }
+        #BbcLiveTvStatusPage .bbc-stat .l { opacity: .75; font-size: .9em; margin-top: .15em; }
+        #BbcLiveTvStatusPage .bbc-stat.ok { border-left-color: #3cb45a; }
+        #BbcLiveTvStatusPage .bbc-stat.bad { border-left-color: #dc4646; }
+        #BbcLiveTvStatusPage .bbc-stat.warn { border-left-color: #e6aa28; }
+        #BbcLiveTvStatusPage .bbc-stat.all { border-left-color: var(--bbc-accent); }
+
+        #BbcLiveTvStatusPage .bbc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin-bottom: .8em; }
+        #BbcLiveTvStatusPage .bbc-tools .bbc-search { flex: 1 1 220px; max-width: 360px; position: relative; }
+        #BbcLiveTvStatusPage .bbc-tools .bbc-search .material-icons { position: absolute; left: .55em; top: 50%; transform: translateY(-50%); opacity: .55; font-size: 20px; }
+        #BbcLiveTvStatusPage .bbc-tools .bbc-search input { width: 100%; box-sizing: border-box; padding: .6em .7em .6em 2.2em; font-size: .95em; border-radius: 6px;
+            background: rgba(128,128,128,.15); color: inherit; border: 1px solid var(--bbc-line); }
+        #BbcLiveTvStatusPage .bbc-tools .bbc-search input:focus { outline: none; border-color: var(--bbc-accent); }
+        #BbcLiveTvStatusPage .bbc-tools button { margin: 0; font-size: .9em; }
+        #BbcLiveTvStatusPage .bbc-tools .bbc-refresh { display: inline-flex; align-items: center; gap: .35em; }
+        #BbcLiveTvStatusPage .bbc-tools .bbc-refresh .material-icons { font-size: 1.2em; }
+        #BbcLiveTvStatusPage .bbc-tablecard .bbc-pager { margin-top: .9em; }
+        #BbcLiveTvStatusPage .bbc-tools .bbc-spacer { flex: 1 1 auto; }
+
+        #BbcLiveTvStatusPage .bbc-tablewrap { overflow-x: auto; border: 1px solid var(--bbc-line); border-radius: 10px; }
+        #BbcLiveTvStatusPage table.bbc-table { width: 100%; border-collapse: collapse; }
+        #BbcLiveTvStatusPage .bbc-table th, #BbcLiveTvStatusPage .bbc-table td { text-align: left; padding: .5em .7em; vertical-align: middle; }
+        #BbcLiveTvStatusPage .bbc-table thead { background: rgba(128,128,128,.12); }
+        #BbcLiveTvStatusPage .bbc-table thead tr.bbc-head th { cursor: pointer; white-space: nowrap; user-select: none; font-size: .85em;
+            text-transform: uppercase; letter-spacing: .04em; opacity: .85; }
+        #BbcLiveTvStatusPage .bbc-table thead tr.bbc-filter th { padding-top: 0; border-bottom: 1px solid var(--bbc-line); }
+        #BbcLiveTvStatusPage .bbc-table tbody tr { border-bottom: 1px solid rgba(128,128,128,.15); }
+        #BbcLiveTvStatusPage .bbc-table tbody tr:last-child { border-bottom: 0; }
+        #BbcLiveTvStatusPage .bbc-table tbody tr:hover { background: rgba(128,128,128,.10); }
+        #BbcLiveTvStatusPage .bbc-table tbody tr.off td:not(:first-child) { opacity: .55; }
+        #BbcLiveTvStatusPage .bbc-table .bbc-name { font-weight: 600; }
+        #BbcLiveTvStatusPage .bbc-table .bbc-summary { font-size: .82em; opacity: .65; font-weight: normal; max-width: 34em;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #BbcLiveTvStatusPage .bbc-filter input, #BbcLiveTvStatusPage .bbc-filter select { width: 100%; box-sizing: border-box; padding: .35em; font-size: .88em;
+            background: rgba(128,128,128,.15); color: inherit; border: 1px solid var(--bbc-line); border-radius: 4px; }
+        #BbcLiveTvStatusPage .bbc-filter select option, #BbcLiveTvStatusPage #pageSize option, #BbcLiveTvStatusPage #upSize option { color: #000; }
+            display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        #BbcLiveTvStatusPage .bbc-pill { display: inline-block; padding: .15em .7em; border-radius: 1em; font-size: .82em; white-space: nowrap; font-weight: 600; }
+        #BbcLiveTvStatusPage .bbc-pill.ok { background: rgba(60,180,90,.22); color: #6fdc8c; }
+        #BbcLiveTvStatusPage .bbc-pill.bad { background: rgba(220,70,70,.22); color: #ff8a8a; }
+        #BbcLiveTvStatusPage .bbc-pill.warn { background: rgba(230,170,40,.22); color: #f3c55c; }
+        #BbcLiveTvStatusPage .bbc-pill.none { background: rgba(128,128,128,.25); }
+        #BbcLiveTvStatusPage .bbc-err { font-size: .82em; opacity: .75; max-width: 26em; }
+        #BbcLiveTvStatusPage .bbc-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .8em; margin-top: .8em; }
+        #BbcLiveTvStatusPage .bbc-pager button { padding: .4em .9em; margin: 0; }
+        #BbcLiveTvStatusPage .bbc-pager select, #BbcLiveTvStatusPage #upSize { background: rgba(128,128,128,.15); color: inherit; border: 1px solid var(--bbc-line); padding: .3em; border-radius: 4px; }
+
+        #BbcLiveTvStatusPage fieldset.verticalSection { background: var(--bbc-card); border: 1px solid var(--bbc-line); border-radius: 10px;
+            padding: .6em 1.3em 1.1em; margin: 0 0 1.1em; }
+        #BbcLiveTvStatusPage fieldset.verticalSection legend { font-size: 1.1em; font-weight: 600; padding: 0 .4em; }
+            background: linear-gradient(to top, var(--bbc-bg, rgba(16,16,16,.92)) 70%, transparent); }
+
+            padding: .7em .9em; border: 1px solid var(--bbc-line); border-radius: 6px; white-space: pre-wrap; margin: 0 0 1em; width: 100%; box-sizing: border-box; }
+            border: 1px solid var(--bbc-line); border-radius: 6px; padding: .6em .8em; font: inherit; line-height: 1.4; resize: vertical; margin: .4em 0 .3em; }
+        #BbcLiveTvStatusPage .bbc-sub { font-size: .9em; opacity: .75; }
+        #BbcLiveTvStatusPage .bbc-stat.rec { border-left-color: #e53935; }
+        #BbcLiveTvStatusPage .bbc-section { margin: 1.4em 0 .6em; font-size: 1.15em; font-weight: 600; display: flex; align-items: center; gap: .4em; }
+        #BbcLiveTvStatusPage .bbc-section .material-icons { font-size: 1.2em; opacity: .8; }
+        #BbcLiveTvStatusPage .bbc-section .bbc-sub { font-weight: normal; font-size: .75em; }
+        #BbcLiveTvStatusPage .bbc-empty { opacity: .7; padding: .3em 0; }
+        #BbcLiveTvStatusPage table.bbc-plain { width: 100%; border-collapse: collapse; }
+        #BbcLiveTvStatusPage .bbc-plain th { text-align: left; font-weight: normal; opacity: .7; padding: .45em .6em; border-bottom: 1px solid var(--bbc-line); }
+        #BbcLiveTvStatusPage .bbc-plain td { padding: .55em .6em; border-bottom: 1px solid rgba(128,128,128,.15); vertical-align: top; }
+        #BbcLiveTvStatusPage .bbc-plain tr:last-child td { border-bottom: 0; }
+        #BbcLiveTvStatusPage .bbc-plain .ep { font-size: .85em; opacity: .7; margin-top: .1em; }
+        #BbcLiveTvStatusPage .bbc-pill.series { background: rgba(66,165,245,.22); color: #90caf9; }
+        #BbcLiveTvStatusPage .bbc-pill.once { background: rgba(128,128,128,.25); }
+        #BbcLiveTvStatusPage .bbc-chgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .7em; }
+        #BbcLiveTvStatusPage .bbc-chcard { background: var(--bbc-card); border: 1px solid var(--bbc-line); border-radius: 10px; padding: .8em .9em; min-width: 0; }
+        #BbcLiveTvStatusPage .bbc-chcard.live { border-color: #3cb45a; }
+        #BbcLiveTvStatusPage .bbc-chcard.rec { border-color: #e53935; }
+        #BbcLiveTvStatusPage .bbc-chcard .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #BbcLiveTvStatusPage .bbc-chcard .ln { font-size: .85em; opacity: .7; margin-top: .1em; }
+        #BbcLiveTvStatusPage .bbc-chcard .badges { display: flex; flex-wrap: wrap; gap: .3em; margin: .25em 0 .1em; }
+        #BbcLiveTvStatusPage .bbc-badge { display: inline-block; padding: .05em .5em; border-radius: 4px; font-size: .8em; font-weight: 600; color: #fff; }
+        #BbcLiveTvStatusPage .bbc-badge.watch { background: #00a4dc; }
+        #BbcLiveTvStatusPage .bbc-badge.rec { background: #e53935; }
+        #BbcLiveTvStatusPage .bbc-gridtools { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin-bottom: .8em; }
+        #BbcLiveTvStatusPage .bbc-gridtools select, #BbcLiveTvStatusPage .bbc-gridtools input { background: rgba(128,128,128,.15); color: inherit; border: 1px solid var(--bbc-line);
+            padding: .4em .5em; border-radius: 4px; font-size: .9em; }
+        #BbcLiveTvStatusPage .bbc-gridtools select option { color: #000; }
+        #BbcLiveTvStatusPage .bbc-streamtable td.st { width: 2.4em; padding-right: 0; }
+        #BbcLiveTvStatusPage .bbc-streamtable .bbc-icons { display: flex; gap: .15em; }
+        #BbcLiveTvStatusPage .bbc-streamtable .bbc-icons .material-icons { font-size: 1.35em; }
+        #BbcLiveTvStatusPage .bbc-streamtable .bbc-ic-watched { color: #3cb45a; }
+        #BbcLiveTvStatusPage .bbc-streamtable .bbc-ic-rec { color: #e53935; }
+        #BbcLiveTvStatusPage .bbc-streamtable .bbc-ic-idle { color: #e6aa28; }
+        #BbcLiveTvStatusPage .bbc-streamtable td.nm { font-weight: 600; }
+        #BbcLiveTvStatusPage .bbc-streamtable td { border-bottom: 1px solid rgba(128,128,128,.15) !important; }
+        #BbcLiveTvStatusPage .bbc-streamtable tbody tr:last-child td { border-bottom: 0 !important; }
+        #BbcLiveTvStatusPage .bbc-dim { opacity: .55; }
+        #BbcLiveTvStatusPage .bbc-tablescroll { overflow-x: auto; }
+        @media (max-width: 700px) {
+            #BbcLiveTvStatusPage .bbc-chip { margin-left: 0; }
+            #BbcLiveTvStatusPage .bbc-col-wide { display: none; }
+            /* Narrow screens: time, kind and channel on one line, the message on its own full-width line under them. */
+            #BbcLiveTvStatusPage .bbc-act { flex-wrap: wrap; gap: 0 .7em; padding: .35em .6em; border-bottom: 1px solid rgba(128,128,128,.12); }
+            #BbcLiveTvStatusPage .bbc-act .k { width: auto; }
+            #BbcLiveTvStatusPage .bbc-act .c { flex: 1 1 0; width: auto; max-width: none; min-width: 0; }
+            #BbcLiveTvStatusPage .bbc-act .m { flex: 0 0 100%; min-width: 0; }
+        }
+        #BbcLiveTvStatusPage .bbc-mark { background: #000; overflow: hidden; }
+        #BbcLiveTvStatusPage .bbc-mark img { width: 100%; height: 100%; object-fit: cover; }
+        #BbcLiveTvStatusPage .bbc-settings { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: .35em;
+            background: none; border: 1px solid var(--bbc-line); border-radius: 2em; color: inherit; opacity: .8; padding: .35em .9em;
+            font-size: .88em; cursor: pointer; }
+        #BbcLiveTvStatusPage .bbc-settings:hover { opacity: 1; border-color: var(--bbc-accent); }
+        #BbcLiveTvStatusPage .bbc-settings .material-icons { font-size: 18px; }
+        #BbcLiveTvStatusPage .bbc-logo { width: 72px; height: 40px; border-radius: 6px; background: rgba(0,0,0,.35);
+            display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        #BbcLiveTvStatusPage .bbc-logo img { width: 100%; height: 100%; object-fit: contain; }
+        #BbcLiveTvStatusPage .bbc-chcard .bbc-logo { width: 100px; height: 56px; }
+        #BbcLiveTvStatusPage .bbc-streamtable .bbc-chan { display: flex; align-items: center; gap: .7em; }
+        #BbcLiveTvStatusPage .bbc-streamtable .bbc-logo { width: 64px; height: 36px; flex: none; }
+        #BbcLiveTvStatusPage .bbc-streamtable .bbc-cpucell { white-space: nowrap; }
+        #BbcLiveTvStatusPage .bbc-check { width: 1.25em; height: 1.25em; cursor: pointer; accent-color: var(--bbc-accent); }
+        #BbcLiveTvStatusPage .bbc-runbar .bbc-refresh { display: inline-flex; align-items: center; gap: .35em; margin: 0; }
+        #BbcLiveTvStatusPage .bbc-runbar .bbc-refresh .material-icons { font-size: 1.2em; }
+        #BbcLiveTvStatusPage .bbc-runline { flex: 1 1 320px; }
+        #BbcLiveTvStatusPage .bbc-runline b { font-weight: 600; }
+        #BbcLiveTvStatusPage .bbc-stat.none { border-left-color: #888; }
+    </style>
+    <div data-role="content">
+        <div class="content-primary">
+            <div class="bbc-header">
+                <div class="bbc-mark"><img src="https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/images/logo.png" alt="" /></div>
+                <div class="bbc-title">
+                    <h2>BBC iPlayer Live TV</h2>
+                    <div>The BBC's live channels and iPlayer guide in Jellyfin Live TV</div>
+                </div>
+                <div id="liveTvChip" class="bbc-chip" title="The plugin adds its M3U tuner and XMLTV guide to Jellyfin's Live TV by itself">
+                    <span class="bbc-dot"></span><span id="liveTvChipText">Checking Live TV...</span>
+                </div>
+                <button type="button" id="streamChip" class="bbc-chip" title="BBC channels streaming right now">
+                    <span class="bbc-dot"></span><span id="streamChipText">Streams: ...</span>
+                </button>
+            </div>
+
+            <div class="bbc-tabs" role="tablist">
+                <button type="button" class="bbc-tab active" data-tab="status">Status</button>
+                <button type="button" class="bbc-tab" data-tab="channels">Channels</button>
+                <button type="button" class="bbc-tab" data-tab="log">Log</button>
+                <button type="button" id="btnSettings" class="bbc-settings"><span class="material-icons settings" aria-hidden="true"></span><span>Settings</span></button>
+            </div>
+
+            <!-- ============ Status ============ -->
+            <div class="bbc-panel active" data-panel="status">
+                <div class="bbc-stats">
+                    <button type="button" class="bbc-stat ok" data-go="streamsCard" title="People watching a BBC channel right now"><div class="n" id="nWatching">-</div><div class="l">Watching</div></button>
+                    <button type="button" class="bbc-stat rec" data-go="streamsCard" title="Recordings of BBC channels in progress"><div class="n" id="nRecording">-</div><div class="l">Recording</div></button>
+                    <button type="button" class="bbc-stat warn" data-go="comingUp" title="Recordings of BBC channels waiting to start"><div class="n" id="nScheduled">-</div><div class="l">Scheduled</div></button>
+                    <button type="button" class="bbc-stat all" data-go="statusChannels" title="BBC channels in Jellyfin's Live TV"><div class="n" id="nChannels">-</div><div class="l">Channels</div></button>
                 </div>
 
-                <div class="bbc-tiles">
-                    <div class="bbc-tile"><b id="BbcWatchingCount">-</b><span>Watching</span></div>
-                    <div class="bbc-tile"><b id="BbcRecordingCount">-</b><span>Recording</span></div>
-                    <div class="bbc-tile"><b id="BbcScheduledCount">-</b><span>Scheduled</span></div>
-                    <div class="bbc-tile"><b id="BbcChannelCount">-</b><span>Channels</span></div>
+                <div id="streamsCard" class="bbc-card bbc-streams">
+                    <h3><span class="material-icons sensors" aria-hidden="true"></span><span id="streamsTitle">Streaming now</span></h3>
+                    <div class="bbc-tablescroll"><table id="streamTable" class="bbc-plain bbc-streamtable">
+                        <thead><tr><th></th><th>Channel</th><th>Status</th><th>Location</th><th>Duration</th><th>CPU</th><th>User</th><th>Device</th><th>Playback</th></tr></thead>
+                        <tbody id="streamRows"></tbody>
+                    </table></div>
+                    <div id="streamNone" class="bbc-empty" style="display:none">Nothing is streaming right now.</div>
+                    <div class="bbc-cpu" title="CPU use of the whole machine, all cores together (100% = every core busy)">
+                        <div class="bbc-cpubar"><div id="cpuPlugin" class="seg plugin"></div><div id="cpuRest" class="seg rest"></div></div>
+                        <div class="bbc-cpulegend">
+                            <span title="The ffmpeg processes Jellyfin runs to play and record the BBC channels"><i class="plugin"></i>BBC streams <b id="cpuPluginText">-</b></span>
+                            <span><i class="rest"></i>Rest of system <b id="cpuRestText">-</b></span>
+                            <span class="bbc-sub" id="cpuTotalText"></span>
+                        </div>
+                    </div>
                 </div>
 
-                <h3>Watching now</h3>
-                <div id="BbcWatching"></div>
+                <div id="comingUp" class="bbc-section"><span class="material-icons event" aria-hidden="true"></span>Coming up</div>
+                <div class="bbc-card">
+                    <div id="upcomingBox"></div>
+                    <div id="upPager" class="bbc-pager" style="display:none">
+                        <span id="upPageInfo" class="bbc-sub"></span>
+                        <label class="bbc-sub">Rows per page
+                            <select id="upSize">
+                                <option selected>5</option><option>10</option><option>25</option><option>50</option>
+                            </select>
+                        </label>
+                        <button id="upPrev" is="emby-button" type="button" class="raised"><span>&lsaquo; Prev</span></button>
+                        <button id="upNext" is="emby-button" type="button" class="raised"><span>Next &rsaquo;</span></button>
+                    </div>
+                </div>
 
-                <h3>Recording now</h3>
-                <div id="BbcRecordings"></div>
+                <div id="statusChannels" class="bbc-section"><span class="material-icons live_tv" aria-hidden="true"></span>Channels <span id="gridCount" class="bbc-sub"></span></div>
+                <div class="bbc-gridtools">
+                    <input id="gName" type="text" placeholder="Search channels" />
+                    <label class="bbc-sub">Sort by
+                        <select id="gSort">
+                            <option value="last">Last streamed</option>
+                            <option value="count">Times streamed</option>
+                            <option value="name">Name</option>
+                        </select>
+                    </label>
+                </div>
+                <div id="chGrid" class="bbc-chgrid"></div>
+                <div class="bbc-pager">
+                    <span id="gPageInfo" class="bbc-sub"></span>
+                    <button id="gPrev" is="emby-button" type="button" class="raised"><span>&lsaquo; Prev</span></button>
+                    <button id="gNext" is="emby-button" type="button" class="raised"><span>Next &rsaquo;</span></button>
+                </div>
+            </div>
 
-                <h3>Coming up</h3>
-                <div id="BbcScheduled"></div>
+            <!-- ============ Channels ============ -->
+            <div class="bbc-panel" data-panel="channels">
+                <div id="countLine" class="bbc-stats"></div>
 
-                <h3>Series recordings</h3>
-                <div id="BbcSeries"></div>
+                <div class="bbc-card bbc-runbar">
+                    <div id="summaryLine" class="bbc-sub bbc-runline"></div>
+                    <button id="btnRefresh" is="emby-button" type="button" class="raised button-submit bbc-refresh" title="Fetch the schedules from iPlayer again and run Jellyfin's Refresh Guide task">
+                        <span class="material-icons refresh" aria-hidden="true"></span><span>Refresh Guide</span>
+                    </button>
+                    <div id="progressBox" class="bbc-progress" style="display:none">
+                        <div class="bbc-track"><div id="progressFill" class="bbc-fill"></div></div>
+                        <div id="progressText" class="bbc-progress-text"></div>
+                    </div>
+                    <div id="actionMessage" class="bbc-sub" style="flex:1 1 100%;color:var(--bbc-accent)"></div>
+                </div>
 
-                <h3>Channels</h3>
-                <div id="BbcChannels" class="bbc-channels"></div>
-                <p class="bbc-sub">Stream counts are since Jellyfin last started.</p>
+                <div class="bbc-card bbc-tablecard">
+                    <div class="bbc-tools">
+                        <div class="bbc-search">
+                            <span class="material-icons search" aria-hidden="true"></span>
+                            <input id="fName" type="text" placeholder="Search channels" />
+                        </div>
+                        <span class="bbc-spacer"></span>
+                        <button id="btnIncludeShown" is="emby-button" type="button" class="raised" title="Turn on every channel in the list below"><span>Turn all shown on</span></button>
+                        <button id="btnExcludeShown" is="emby-button" type="button" class="raised" title="Turn off every channel in the list below"><span>Turn all shown off</span></button>
+                    </div>
+
+                    <div class="bbc-tablewrap">
+                        <table class="bbc-table">
+                            <thead>
+                                <tr class="bbc-head">
+                                    <th data-sort="Enabled" title="Ticked channels are in Jellyfin's Live TV">&#10003;<span class="arrow"></span></th>
+                                    <th style="cursor:default"></th>
+                                    <th data-sort="Name">Channel<span class="arrow"></span></th>
+                                    <th data-sort="Region">Region<span class="arrow"></span></th>
+                                    <th data-sort="Group">Group<span class="arrow"></span></th>
+                                    <th data-sort="State">Status<span class="arrow"></span></th>
+                                    <th data-sort="Error" class="bbc-col-wide">Last problem<span class="arrow"></span></th>
+                                </tr>
+                                <tr class="bbc-filter">
+                                    <th></th>
+                                    <th></th>
+                                    <th></th>
+                                    <th><select id="fRegion"></select></th>
+                                    <th><select id="fGroup"></select></th>
+                                    <th><select id="fState"></select></th>
+                                    <th class="bbc-col-wide"><input id="fError" type="text" placeholder="Filter problem" /></th>
+                                </tr>
+                            </thead>
+                            <tbody id="channelRows"></tbody>
+                        </table>
+                    </div>
+                    <div class="bbc-pager">
+                        <span id="pageInfo" class="bbc-sub"></span>
+                        <label class="bbc-sub">Rows per page
+                            <select id="pageSize">
+                                <option>10</option><option selected>25</option><option>50</option>
+                            </select>
+                        </label>
+                        <button id="btnPrev" is="emby-button" type="button" class="raised"><span>&lsaquo; Prev</span></button>
+                        <button id="btnNext" is="emby-button" type="button" class="raised"><span>Next &rsaquo;</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ Log ============ -->
+            <div class="bbc-panel" data-panel="log">
+                <div class="bbc-card">
+                    <div class="bbc-kinds" id="kindFilters"></div>
+                    <div id="activity" class="bbc-activity"></div>
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.8em;margin-top:.6em">
+                        <label class="bbc-sub"><input id="actFollow" type="checkbox" checked /> Keep scrolled to the newest</label>
+                        <span id="actCount" class="bbc-sub"></span>
+                        <span style="flex:1"></span>
+                        <button id="btnCopyActivity" is="emby-button" type="button" class="raised"><span>Copy</span></button>
+                        <button id="btnClearActivity" is="emby-button" type="button" class="raised"><span>Clear</span></button>
+                    </div>
+                </div>
             </div>
         </div>
-        <script type="text/javascript">
-            (function () {
-                var page = document.querySelector('#BbcLiveTvStatusPage');
-                var timer = null;
-
-                function esc(value) {
-                    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
-                        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-                    });
-                }
-
-                function time(value) {
-                    return value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-                }
-
-                function when(value) {
-                    if (!value) {
-                        return 'never';
-                    }
-
-                    var d = new Date(value);
-                    var today = new Date().toDateString() === d.toDateString();
-                    return today ? time(value) : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + time(value);
-                }
-
-                function table(target, headings, rows, empty) {
-                    var el = page.querySelector(target);
-                    if (!rows.length) {
-                        el.innerHTML = '<div class="bbc-empty">' + esc(empty) + '</div>';
-                        return;
-                    }
-
-                    el.innerHTML = '<table><thead><tr>' + headings.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
-                        '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') +
-                        '</tbody></table>';
-                }
-
-                function render(status) {
-                    page.querySelector('#BbcWatchingCount').textContent = status.Watching.length;
-                    page.querySelector('#BbcRecordingCount').textContent = status.Recordings.length;
-                    page.querySelector('#BbcScheduledCount').textContent = status.Scheduled.length;
-                    page.querySelector('#BbcChannelCount').textContent = status.Channels.length;
-                    page.querySelector('#BbcUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
-
-                    table('#BbcWatching', ['Channel', 'Who', 'Device', 'Playback'], status.Watching.map(function (w) {
-                        return [
-                            '<span class="bbc-badge bbc-live">LIVE</span>' + (w.IsPaused ? '<span class="bbc-badge bbc-paused">PAUSED</span>' : '') + esc(w.ChannelName) +
-                                (w.Programme ? '<div class="bbc-sub">' + esc(w.Programme) + '</div>' : ''),
-                            esc(w.UserName),
-                            esc(w.DeviceName) + '<div class="bbc-sub">' + esc(w.Client) + (w.RemoteEndPoint ? ' · ' + esc(w.RemoteEndPoint) : '') + '</div>',
-                            esc({ DirectPlay: 'Direct play', DirectStream: 'Direct stream', Transcode: 'Transcoding' }[w.PlayMethod] || w.PlayMethod || '') + (w.Transcoding ? '<div class="bbc-sub">' + esc(w.Transcoding) + '</div>' : '')
-                        ];
-                    }), 'Nobody is watching a BBC channel.');
-
-                    table('#BbcRecordings', ['Programme', 'Channel', 'Time'], status.Recordings.map(function (r) {
-                        return [
-                            '<span class="bbc-badge bbc-rec">REC</span>' + esc(r.Name) + (r.EpisodeTitle ? '<div class="bbc-sub">' + esc(r.EpisodeTitle) + '</div>' : ''),
-                            esc(r.ChannelName),
-                            esc(time(r.Start)) + ' to ' + esc(time(r.End))
-                        ];
-                    }), 'Nothing is recording.');
-
-                    table('#BbcScheduled', ['Programme', 'Channel', 'When'], status.Scheduled.map(function (r) {
-                        return [
-                            esc(r.Name) + (r.IsSeries ? ' <span class="bbc-sub">(series)</span>' : '') + (r.EpisodeTitle ? '<div class="bbc-sub">' + esc(r.EpisodeTitle) + '</div>' : ''),
-                            esc(r.ChannelName),
-                            esc(when(r.Start)) + ' to ' + esc(time(r.End))
-                        ];
-                    }), 'No recordings are scheduled on BBC channels.');
-
-                    table('#BbcSeries', ['Programme', 'Channel', 'Episodes'], status.SeriesRecordings.map(function (s) {
-                        return [esc(s.Name), esc(s.ChannelName), s.NewOnly ? 'New only' : 'All'];
-                    }), 'No series recordings on BBC channels.');
-
-                    page.querySelector('#BbcChannels').innerHTML = status.Channels.map(function (c) {
-                        var badges = (c.IsRecording ? '<span class="bbc-badge bbc-rec">REC</span>' : '') +
-                            (c.Viewers ? '<span class="bbc-badge bbc-live">' + c.Viewers + ' watching</span>' : '') +
-                            (c.LastError ? '<span class="bbc-badge bbc-err" title="' + esc(c.LastError) + '">ERROR</span>' : '');
-                        return '<div class="bbc-channel">' +
-                            (c.LogoUrl ? '<img src="' + esc(c.LogoUrl) + '" alt="" loading="lazy" />' : '') +
-                            '<div class="bbc-name">' + esc(c.Name) + '</div>' +
-                            '<div>' + badges + '</div>' +
-                            '<div class="bbc-sub">Last streamed: ' + esc(when(c.LastOpened)) + '<br />Streams opened: ' + c.Opens +
-                            (c.Failures ? ' (' + c.Failures + ' failed)' : '') + '</div>' +
-                            (c.LastError ? '<div class="bbc-sub">Last error (' + esc(when(c.LastErrorAt)) + '): ' + esc(c.LastError) + '</div>' : '') +
-                            '</div>';
-                    }).join('');
-                }
-
-                function load() {
-                    ApiClient.getJSON(ApiClient.getUrl('BbcLiveTv/Status')).then(render, function () {
-                        page.querySelector('#BbcUpdated').textContent = 'Couldn\'t load the status';
-                    });
-                }
-
-                page.querySelector('#BbcOpenSettings').addEventListener('click', function () {
-                    Dashboard.navigate('configurationpage?name=BbcLiveTvSettings');
-                });
-
-                page.addEventListener('pageshow', function () {
-                    load();
-                    clearInterval(timer);
-                    timer = setInterval(load, 5000);
-                });
-
-                page.addEventListener('pagehide', function () {
-                    clearInterval(timer);
-                    timer = null;
-                });
-            })();
-        </script>
     </div>
+
+    <script type="text/javascript">
+        (function () {
+            var page = document.querySelector('#BbcLiveTvStatusPage');
+            var STATE_LABEL = { working: 'Working', untested: 'Not streamed yet', failing: 'Failing', off: 'Turned off' };
+            var STATE_CLASS = { working: 'ok', untested: 'none', failing: 'bad', off: 'none' };
+            var STATE_ORDER = ['working', 'untested', 'failing', 'off'];
+
+            var channels = [], status = null, poll = null, refreshPoll = null;
+            var view = { sort: 'Name', dir: 1, page: 0, size: 25 };
+
+            function el(id) { return page.querySelector('#' + id); }
+            function api(path, type, body) {
+                var req = { url: ApiClient.getUrl(path), type: type || 'GET', dataType: 'json' };
+                if (body) { req.data = JSON.stringify(body); req.contentType = 'application/json'; }
+                if (type === 'POST' && !body) { req.dataType = undefined; }
+                return ApiClient.fetch(req);
+            }
+            function make(tag, cls, text) {
+                var e = document.createElement(tag);
+                if (cls) { e.className = cls; }
+                if (text != null) { e.textContent = text; }
+                return e;
+            }
+            function logoBox(url) {
+                var box = make('div', 'bbc-logo');
+                if (url) {
+                    var img = make('img'); img.loading = 'lazy'; img.alt = ''; img.referrerPolicy = 'no-referrer';
+                    img.onerror = function () { img.style.display = 'none'; };
+                    img.src = url; box.appendChild(img);
+                }
+                return box;
+            }
+
+            // ---------- time helpers ----------
+            function pad(n) { return (n < 10 ? '0' : '') + n; }
+            function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+            function hm(d) { return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+            function dayName(d) {
+                var today = new Date(), tom = new Date(today.getTime() + 86400000), yest = new Date(today.getTime() - 86400000);
+                if (sameDay(d, today)) { return 'Today'; }
+                if (sameDay(d, tom)) { return 'Tomorrow'; }
+                if (sameDay(d, yest)) { return 'Yesterday'; }
+                return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+            }
+            function lastText(iso) {
+                if (!iso) { return 'never'; }
+                var d = new Date(iso);
+                if (isNaN(d)) { return 'never'; }
+                var day = dayName(d);
+                if (/^(Today|Yesterday)$/.test(day)) { return day.toLowerCase() + ' ' + hm(d); }
+                return d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + hm(d);
+            }
+            function duration(sec) {
+                if (sec == null) { return '-'; }
+                if (sec < 60) { return 'just started'; }
+                var m = Math.floor(sec / 60), h = Math.floor(m / 60);
+                return h ? h + 'h ' + (m % 60) + 'm' : m + ' min';
+            }
+            function pct(v) { return v == null ? '?' : (v < 10 ? v.toFixed(1) : Math.round(v)) + '%'; }
+            function rate(bps) { return bps ? (bps >= 1e6 ? (bps / 1e6).toFixed(1) + ' Mbps' : Math.round(bps / 1e3) + ' kbps') : ''; }
+            function setN(id, v) { el(id).textContent = v == null ? '-' : v; }
+
+            // ---------- tabs ----------
+            function showTab(name) {
+                [].forEach.call(page.querySelectorAll('.bbc-tab'), function (t) { t.classList.toggle('active', t.getAttribute('data-tab') === name); });
+                [].forEach.call(page.querySelectorAll('.bbc-panel'), function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === name); });
+                try { sessionStorage.setItem('bbcTab', name); } catch (e) { }
+                if (name === 'log') { startActivity(); } else { stopActivity(); }
+            }
+            [].forEach.call(page.querySelectorAll('.bbc-tab'), function (t) {
+                t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
+            });
+            el('btnSettings').addEventListener('click', function () { Dashboard.navigate('configurationpage?name=BbcLiveTvSettings'); });
+            el('streamChip').addEventListener('click', function () {
+                showTab('status');
+                el('streamsCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+            [].forEach.call(page.querySelectorAll('[data-go]'), function (b) {
+                b.addEventListener('click', function () { el(b.getAttribute('data-go')).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+            });
+
+            // ---------- streaming now ----------
+            function playback(v) {
+                var m = v.Method === 'Transcode' ? 'Transcoding' : v.Method === 'DirectStream' ? 'Direct stream' : v.Method === 'DirectPlay' ? 'Direct play' : (v.Method || '-');
+                if (v.Paused) { m += ' (paused)'; }
+                var codec = [];
+                if (v.VideoCodec) { codec.push(v.VideoDirect ? v.VideoCodec + ' (copy)' : v.VideoCodec); }
+                if (v.AudioCodec) { codec.push(v.AudioDirect ? v.AudioCodec + ' (copy)' : v.AudioCodec); }
+                var sub = codec.join('/');
+                if (v.Height) { sub += (sub ? ' ' : '') + v.Height + 'p'; }
+                if (v.Bitrate) { sub += (sub ? ' @ ' : '') + rate(v.Bitrate); }
+                if (v.HwAccel && v.HwAccel !== 'none' && v.HwAccel !== 'None' && v.Method === 'Transcode') { sub += (sub ? ', ' : '') + v.HwAccel; }
+                return [m, sub];
+            }
+            function td(tr, text, sub, cls) {
+                var c = make('td', cls);
+                c.appendChild(make('div', null, text));
+                if (sub) { c.appendChild(make('div', 'ep', sub)); }
+                tr.appendChild(c);
+                return c;
+            }
+            function renderStreams(r) {
+                var list = r.Streams || [];
+                var n = list.length;
+                el('streamChip').className = 'bbc-chip' + (n ? ' live' : '');
+                el('streamChipText').textContent = n === 1 ? '1 stream active' : n + ' streams active';
+                el('streamsTitle').textContent = 'Streaming now (' + n + ')';
+                var rows = el('streamRows');
+                rows.innerHTML = '';
+                list.forEach(function (s) {
+                    var viewers = s.Viewers || [], recs = s.Recording || [];
+                    var st = [], stSub = [];
+                    if (viewers.length) { st.push(viewers.length > 1 ? viewers.length + ' watching' : 'Watching'); }
+                    recs.forEach(function (rec) {
+                        var t = rec.Title || 'a programme';
+                        if (rec.Ends) { var d = new Date(rec.Ends); if (!isNaN(d)) { t += ' until ' + hm(d); } }
+                        st.push('Recording'); stSub.push(t);
+                    });
+                    if (!st.length) { st.push('No one watching'); stSub.push('Jellyfin is closing it'); }
+                    if (s.Programme && viewers.length) { stSub.unshift(s.Programme); }
+                    var people = viewers.length ? viewers : [null];
+                    people.forEach(function (v, i) {
+                        var tr = document.createElement('tr');
+                        if (i === 0) {
+                            var span = people.length;
+                            var ic = make('td', 'st'); ic.rowSpan = span;
+                            var icons = make('div', 'bbc-icons');
+                            function icon(name, cls, tip) { var e = make('span', 'material-icons ' + cls, name); e.title = tip; icons.appendChild(e); }
+                            if (viewers.length) { icon('visibility', 'bbc-ic-watched', 'Being watched'); }
+                            if (recs.length) { icon('fiber_manual_record', 'bbc-ic-rec', 'Recording'); }
+                            if (!icons.childNodes.length) { icon('hourglass_bottom', 'bbc-ic-idle', 'Not watched or recorded'); }
+                            ic.appendChild(icons); tr.appendChild(ic);
+                            var nm = make('td', 'nm'); nm.rowSpan = span;
+                            var chan = make('div', 'bbc-chan');
+                            chan.appendChild(logoBox(s.Logo));
+                            chan.appendChild(make('span', null, s.Name));
+                            nm.appendChild(chan); tr.appendChild(nm);
+                            td(tr, st.join(', '), stSub.join(', ')).rowSpan = span;
+                            td(tr, s.Region || 'UK').rowSpan = span;
+                            td(tr, duration(s.Seconds)).rowSpan = span;
+                            td(tr, s.Cpu == null ? 'n/a' : pct(s.Cpu), null, 'bbc-cpucell').rowSpan = span;
+                        }
+                        if (v) {
+                            td(tr, v.User);
+                            td(tr, v.Device || '-', [v.Client, v.Address].filter(Boolean).join(' · '));
+                            var pb = playback(v);
+                            td(tr, pb[0], pb[1]);
+                        } else {
+                            td(tr, recs.length ? 'Recording' : '-', null, 'bbc-dim');
+                            td(tr, recs.length ? 'Jellyfin server' : '-', null, 'bbc-dim');
+                            td(tr, '-', null, 'bbc-dim');
+                        }
+                        rows.appendChild(tr);
+                    });
+                });
+                el('streamTable').style.display = n ? '' : 'none';
+                el('streamNone').style.display = n ? 'none' : '';
+                var plugin = Math.max(0, Math.min(100, r.StreamsCpu || 0));
+                var total = r.MachineCpu == null ? null : Math.max(plugin, Math.min(100, r.MachineCpu));
+                var rest = total == null ? null : total - plugin;
+                el('cpuPlugin').style.width = plugin + '%';
+                el('cpuRest').style.width = (rest || 0) + '%';
+                el('cpuPluginText').textContent = r.StreamsCpu == null ? 'n/a' : pct(plugin);
+                el('cpuRestText').textContent = rest == null ? 'n/a' : pct(rest);
+                el('cpuTotalText').textContent = 'CPU ' + (total == null ? '?' : pct(total)) + ' of ' + (r.Cores || '?') + ' cores';
+            }
+
+            // ---------- coming up ----------
+            var upView = { page: 0, size: 5 }, lastUpcoming = null;
+            function renderUpcoming(up) {
+                var box = el('upcomingBox');
+                box.innerHTML = '';
+                lastUpcoming = up;
+                if (!up || !up.length) {
+                    el('upPager').style.display = 'none';
+                    box.appendChild(make('div', 'bbc-empty', up ? 'No recordings of BBC channels are scheduled.' : 'Jellyfin did not say which recordings are scheduled.'));
+                    return;
+                }
+                var t = make('table', 'bbc-plain');
+                t.innerHTML = '<thead><tr><th>Programme</th><th>Channel</th><th>When</th><th>Recording</th></tr></thead>';
+                var tb = document.createElement('tbody');
+                var pages = Math.max(1, Math.ceil(up.length / upView.size));
+                if (upView.page >= pages) { upView.page = pages - 1; }
+                var from = upView.page * upView.size;
+                up.slice(from, from + upView.size).forEach(function (u) {
+                    var tr = document.createElement('tr');
+                    var td1 = document.createElement('td');
+                    td1.appendChild(make('div', null, u.Title || 'Programme'));
+                    if (u.Episode) { td1.appendChild(make('div', 'ep', u.Episode)); }
+                    var s0 = new Date(u.Start), e0 = new Date(u.End);
+                    var td4 = document.createElement('td');
+                    td4.appendChild(make('span', 'bbc-pill ' + (u.Series ? 'series' : 'once'), u.Series ? 'Series' : 'One-off'));
+                    [td1, make('td', null, u.Channel), make('td', null, dayName(s0) + ' ' + hm(s0) + ' to ' + hm(e0)), td4].forEach(function (c) { tr.appendChild(c); });
+                    tb.appendChild(tr);
+                });
+                t.appendChild(tb);
+                box.appendChild(t);
+                el('upPager').style.display = '';
+                el('upPageInfo').textContent = (from + 1) + '-' + Math.min(from + upView.size, up.length) + ' of ' + up.length;
+                el('upPrev').disabled = upView.page === 0;
+                el('upNext').disabled = upView.page >= pages - 1;
+            }
+            el('upSize').addEventListener('change', function () { upView.size = parseInt(el('upSize').value, 10) || 5; upView.page = 0; renderUpcoming(lastUpcoming); });
+            el('upPrev').addEventListener('click', function () { if (upView.page > 0) { upView.page--; renderUpcoming(lastUpcoming); } });
+            el('upNext').addEventListener('click', function () { upView.page++; renderUpcoming(lastUpcoming); });
+
+            // ---------- channel cards ----------
+            var gridView = { page: 0, size: 24 }, gridSig = '', live = {};
+            function renderGrid() {
+                var all = channels.filter(function (c) { return c.Enabled; });
+                setN('nChannels', status ? all.length : null);
+                el('gridCount').textContent = status ? '(' + all.length + ' in Live TV)' : '';
+                var list = all;
+                var q = el('gName').value.trim().toLowerCase();
+                if (q) { list = list.filter(function (c) { return c.Name.toLowerCase().indexOf(q) >= 0; }); }
+                var sort = el('gSort').value;
+                list.sort(function (a, b) {
+                    // Channels streaming now come first, then the chosen order, then by name.
+                    var la = live[a.Id] ? 0 : 1, lb = live[b.Id] ? 0 : 1;
+                    if (la !== lb) { return la - lb; }
+                    var r = 0;
+                    if (sort === 'last') { r = (b.Last ? Date.parse(b.Last) : 0) - (a.Last ? Date.parse(a.Last) : 0); }
+                    else if (sort === 'count') { r = (b.Count || 0) - (a.Count || 0); }
+                    return r || a.Name.localeCompare(b.Name, undefined, { sensitivity: 'base' });
+                });
+                var pages = Math.max(1, Math.ceil(list.length / gridView.size));
+                if (gridView.page >= pages) { gridView.page = pages - 1; }
+                var from = gridView.page * gridView.size;
+                var shown = list.slice(from, from + gridView.size);
+                el('gPageInfo').textContent = list.length ? (from + 1) + '-' + Math.min(from + gridView.size, list.length) + ' of ' + list.length : '';
+                el('gPrev').disabled = gridView.page === 0;
+                el('gNext').disabled = gridView.page >= pages - 1;
+                // Only rebuild the cards when something on them changed, so the logos don't flicker every poll.
+                var sig = gridView.page + '|' + list.length + '|' + shown.map(function (c) {
+                    var l = live[c.Id];
+                    return c.Id + ':' + c.Count + ':' + (c.Last || '') + ':' + (l ? l.watching + (l.rec ? 'r' : '') : '');
+                }).join(',');
+                if (sig === gridSig) { return; }
+                gridSig = sig;
+                var grid = el('chGrid');
+                grid.innerHTML = '';
+                shown.forEach(function (c) {
+                    var l = live[c.Id];
+                    var card = make('div', 'bbc-chcard' + (l && l.rec ? ' rec' : l ? ' live' : ''));
+                    card.appendChild(logoBox(c.Logo));
+                    var nm = make('div', 'nm', c.Name); nm.title = c.Name; card.appendChild(nm);
+                    if (l) {
+                        var badges = make('div', 'badges');
+                        if (l.watching) { badges.appendChild(make('span', 'bbc-badge watch', l.watching + ' watching')); }
+                        if (l.rec) { badges.appendChild(make('span', 'bbc-badge rec', 'recording')); }
+                        if (badges.childNodes.length) { card.appendChild(badges); }
+                    }
+                    card.appendChild(make('div', 'ln', 'Last streamed: ' + (l ? 'now' : lastText(c.Last))));
+                    card.appendChild(make('div', 'ln', 'Times streamed: ' + (c.Count || 0)));
+                    grid.appendChild(card);
+                });
+                if (!shown.length) {
+                    grid.appendChild(make('div', 'bbc-empty', all.length ? 'No channels match.' : 'No channels are turned on. Turn some on in the Channels tab.'));
+                }
+            }
+            el('gName').addEventListener('input', function () { gridView.page = 0; renderGrid(); });
+            el('gSort').addEventListener('change', function () { gridView.page = 0; renderGrid(); });
+            el('gPrev').addEventListener('click', function () { if (gridView.page > 0) { gridView.page--; renderGrid(); } });
+            el('gNext').addEventListener('click', function () { gridView.page++; renderGrid(); });
+
+            // ---------- channels tab ----------
+            function stateLabel(c) { return STATE_LABEL[c.State] || c.State; }
+            function fillSelect(id, values, allLabel) {
+                var sel = el(id), cur = sel.value;
+                sel.innerHTML = '';
+                var o = make('option', null, allLabel); o.value = ''; sel.appendChild(o);
+                values.forEach(function (v) { var op = make('option', null, v.label); op.value = v.value; sel.appendChild(op); });
+                sel.value = cur;
+                if (sel.value !== cur) { sel.value = ''; }
+            }
+            function rebuildFilterOptions() {
+                var uniq = function (f) {
+                    var seen = {}; channels.forEach(function (c) { seen[f(c)] = 1; });
+                    return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b); });
+                };
+                fillSelect('fRegion', uniq(function (c) { return c.Region; }).map(function (v) { return { value: v, label: v }; }), 'All regions');
+                fillSelect('fGroup', uniq(function (c) { return c.Group; }).map(function (v) { return { value: v, label: v }; }), 'All groups');
+                var present = {};
+                channels.forEach(function (c) { present[c.State] = 1; });
+                fillSelect('fState', STATE_ORDER.filter(function (k) { return present[k]; }).map(function (k) { return { value: k, label: STATE_LABEL[k] }; }), 'All statuses');
+            }
+            function filtered() {
+                var name = el('fName').value.trim().toLowerCase(), region = el('fRegion').value, group = el('fGroup').value,
+                    state = el('fState').value, err = el('fError').value.trim().toLowerCase();
+                var rows = channels.filter(function (c) {
+                    if (name && c.Name.toLowerCase().indexOf(name) < 0) { return false; }
+                    if (region && c.Region !== region) { return false; }
+                    if (group && c.Group !== group) { return false; }
+                    if (state && c.State !== state) { return false; }
+                    if (err && (c.Error || '').toLowerCase().indexOf(err) < 0) { return false; }
+                    return true;
+                });
+                var key = view.sort;
+                rows.sort(function (a, b) {
+                    var x = key === 'State' ? STATE_ORDER.indexOf(a.State) : key === 'Enabled' ? (a.Enabled ? 0 : 1) : (a[key] == null ? '' : a[key]);
+                    var y = key === 'State' ? STATE_ORDER.indexOf(b.State) : key === 'Enabled' ? (b.Enabled ? 0 : 1) : (b[key] == null ? '' : b[key]);
+                    var r = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
+                    return (r || a.Name.localeCompare(b.Name, undefined, { sensitivity: 'base' })) * view.dir;
+                });
+                return rows;
+            }
+            function renderTable() {
+                var rows = filtered();
+                var pages = Math.max(1, Math.ceil(rows.length / view.size));
+                if (view.page >= pages) { view.page = pages - 1; }
+                var from = view.page * view.size;
+                var body = el('channelRows');
+                body.innerHTML = '';
+                rows.slice(from, from + view.size).forEach(function (c) {
+                    var tr = document.createElement('tr');
+                    if (!c.Enabled) { tr.className = 'off'; }
+                    var chkTd = document.createElement('td');
+                    var chk = make('input', 'bbc-check');
+                    chk.type = 'checkbox'; chk.checked = !!c.Enabled;
+                    chk.title = c.Enabled ? 'In Live TV: untick to remove it' : 'Not in Live TV: tick to add it';
+                    chk.addEventListener('change', function () { setChannels([c.Id], chk.checked); });
+                    chkTd.appendChild(chk); tr.appendChild(chkTd);
+                    var logoTd = document.createElement('td'); logoTd.appendChild(logoBox(c.Logo)); tr.appendChild(logoTd);
+                    var nameTd = document.createElement('td');
+                    nameTd.appendChild(make('div', 'bbc-name', c.Name));
+                    nameTd.appendChild(make('div', 'bbc-summary', c.Count ? 'Streamed ' + c.Count + ' time' + (c.Count === 1 ? '' : 's') + ', last ' + lastText(c.Last) : 'Not streamed yet'));
+                    tr.appendChild(nameTd);
+                    tr.appendChild(make('td', null, c.Region));
+                    tr.appendChild(make('td', null, c.Group));
+                    var st = document.createElement('td');
+                    st.appendChild(make('span', 'bbc-pill ' + (STATE_CLASS[c.State] || 'none'), stateLabel(c)));
+                    tr.appendChild(st);
+                    var e = make('td', 'bbc-err bbc-col-wide', c.Error ? c.Error + (c.ErrorAt ? ' (' + lastText(c.ErrorAt) + ')' : '') : '');
+                    tr.appendChild(e);
+                    body.appendChild(tr);
+                });
+                if (!rows.length) {
+                    var tr = document.createElement('tr'), cell = make('td', null, channels.length ? 'No channels match the filters.' : 'Loading...');
+                    cell.colSpan = 7; tr.appendChild(cell); body.appendChild(tr);
+                }
+                el('pageInfo').textContent = rows.length ? ((from + 1) + '-' + Math.min(from + view.size, rows.length) + ' of ' + rows.length +
+                    (rows.length !== channels.length ? ' (filtered from ' + channels.length + ')' : '')) : '0 channels';
+                el('btnPrev').disabled = view.page === 0;
+                el('btnNext').disabled = view.page >= pages - 1;
+                [].forEach.call(page.querySelectorAll('th[data-sort]'), function (th) {
+                    th.querySelector('.arrow').textContent = th.getAttribute('data-sort') === view.sort ? (view.dir > 0 ? ' ▲' : ' ▼') : '';
+                });
+            }
+            [].forEach.call(page.querySelectorAll('th[data-sort]'), function (th) {
+                th.addEventListener('click', function () {
+                    var k = th.getAttribute('data-sort');
+                    if (view.sort === k) { view.dir = -view.dir; } else { view.sort = k; view.dir = 1; }
+                    view.page = 0; renderTable();
+                });
+            });
+            ['fName', 'fError'].forEach(function (id) { el(id).addEventListener('input', function () { view.page = 0; renderTable(); }); });
+            ['fRegion', 'fGroup', 'fState'].forEach(function (id) {
+                el(id).addEventListener('change', function () { view.page = 0; renderTable(); renderCounts(); });
+            });
+            el('pageSize').addEventListener('change', function () { view.size = parseInt(el('pageSize').value, 10) || 25; view.page = 0; renderTable(); });
+            el('btnPrev').addEventListener('click', function () { if (view.page > 0) { view.page--; renderTable(); } });
+            el('btnNext').addEventListener('click', function () { view.page++; renderTable(); });
+
+            var STAT_CARDS = [
+                { state: '', label: 'All channels', cls: 'all' },
+                { state: 'working', label: 'Working', cls: 'ok' },
+                { state: 'untested', label: 'Not streamed yet', cls: 'none' },
+                { state: 'failing', label: 'Failing', cls: 'bad' },
+                { state: 'off', label: 'Turned off', cls: 'warn' }
+            ];
+            function renderCounts() {
+                var box = el('countLine');
+                var n = {};
+                channels.forEach(function (c) { n[c.State] = (n[c.State] || 0) + 1; });
+                var current = el('fState').value;
+                box.innerHTML = '';
+                STAT_CARDS.forEach(function (card) {
+                    var count = card.state ? (n[card.state] || 0) : channels.length;
+                    if (card.state === 'failing' && !count) { return; }
+                    var b = make('button', 'bbc-stat ' + card.cls + (current === card.state ? ' selected' : ''));
+                    b.type = 'button';
+                    b.appendChild(make('div', 'n', status ? count : '-'));
+                    b.appendChild(make('div', 'l', card.label));
+                    b.title = card.state ? 'Show only channels that are ' + card.label.toLowerCase() : 'Show every channel';
+                    b.addEventListener('click', function () {
+                        el('fState').value = card.state;
+                        if (el('fState').value !== card.state) { el('fState').value = ''; }
+                        view.page = 0; renderTable(); renderCounts();
+                    });
+                    box.appendChild(b);
+                });
+            }
+            function setChannels(ids, enabled) {
+                if (!ids.length) { return; }
+                api('BbcLiveTv/Status/Channels', 'POST', { Ids: ids, Enabled: enabled }).then(function () {
+                    el('actionMessage').textContent = ids.length + ' channel' + (ids.length === 1 ? '' : 's') + ' turned ' + (enabled ? 'on' : 'off') + '. Jellyfin is refreshing its guide to match.';
+                    refresh();
+                }, function () { el('actionMessage').textContent = 'Could not change the channels.'; });
+            }
+            function shownIds() { return filtered().map(function (c) { return c.Id; }); }
+            el('btnIncludeShown').addEventListener('click', function () { setChannels(shownIds(), true); });
+            el('btnExcludeShown').addEventListener('click', function () { setChannels(shownIds(), false); });
+
+            function renderRun(r) {
+                var g = r.Guide, parts = [];
+                if (g) {
+                    parts.push('Last guide refresh: ' + new Date(g.Finished).toLocaleString());
+                    parts.push(g.Channels + ' channels, ' + g.Programmes + ' programmes over ' + g.Hours + ' hours (took ' + (g.Seconds < 10 ? g.Seconds.toFixed(1) : Math.round(g.Seconds)) + 's)');
+                    if (g.EmptyChannels && g.EmptyChannels.length) { parts.push(g.EmptyChannels.length + ' channel' + (g.EmptyChannels.length === 1 ? '' : 's') + ' with no programmes'); }
+                } else {
+                    parts.push('Jellyfin has not fetched the guide since it started. It does so with its Refresh Guide task, or click Refresh Guide.');
+                }
+                el('summaryLine').textContent = parts.join(' - ');
+                var p = Math.max(0, Math.min(100, Math.round(r.GuideProgress || 0)));
+                if (r.GuideRefreshing) {
+                    el('progressBox').style.display = '';
+                    el('progressFill').style.width = p + '%';
+                    el('progressText').textContent = "Jellyfin's Refresh Guide task - " + p + '%';
+                    el('btnRefresh').disabled = true;
+                    if (!refreshPoll) { refreshPoll = setInterval(refresh, 2000); }
+                } else {
+                    el('progressBox').style.display = 'none';
+                    el('btnRefresh').disabled = false;
+                    if (refreshPoll) { clearInterval(refreshPoll); refreshPoll = null; }
+                }
+            }
+            el('btnRefresh').addEventListener('click', function () {
+                el('btnRefresh').disabled = true;
+                el('actionMessage').textContent = '';
+                api('BbcLiveTv/Status/RefreshGuide', 'POST', {}).then(function (r) {
+                    el('actionMessage').textContent = r.Message;
+                    setTimeout(refresh, 800);
+                }, function () { el('btnRefresh').disabled = false; el('actionMessage').textContent = 'Could not start the guide refresh.'; });
+            });
+
+            // ---------- everything from one poll ----------
+            function render(r) {
+                status = r;
+                var chip = el('liveTvChip');
+                chip.className = 'bbc-chip ' + (r.InLiveTv ? 'ok' : 'warn');
+                el('liveTvChipText').textContent = r.InLiveTv ? 'Added to Live TV' : 'Not in Live TV yet';
+                setN('nWatching', r.Watching);
+                setN('nRecording', r.RecordingCount);
+                setN('nScheduled', r.Upcoming ? r.Upcoming.length : null);
+                live = {};
+                (r.Streams || []).forEach(function (s) {
+                    live[s.Id] = { watching: (s.Viewers || []).length, rec: !!(s.Recording && s.Recording.length) };
+                });
+                renderStreams(r);
+                renderUpcoming(r.Upcoming);
+                var sig = JSON.stringify(r.Channels);
+                if (sig !== render.sig) {
+                    render.sig = sig;
+                    channels = r.Channels || [];
+                    rebuildFilterOptions();
+                    renderTable();
+                }
+                renderCounts();
+                renderGrid();
+                renderRun(r);
+            }
+            function refresh() { return api('BbcLiveTv/Status').then(render, function () { }); }
+
+            // ---------- activity log ----------
+            var KINDS = [
+                { k: 'Stream', label: 'Streams', color: '#42a5f5' }, { k: 'Refresh', label: 'Guide', color: '#66bb6a' },
+                { k: 'Setup', label: 'Setup', color: '#26c6da' }, { k: 'Info', label: 'Info', color: '#9aa0a6' },
+                { k: 'Warning', label: 'Warnings', color: '#ffb74d' }, { k: 'Error', label: 'Errors', color: '#ff8a80' }
+            ];
+            var hiddenKinds = {}, actLines = [], actLast = 0, actPoll = null, ACT_MAX = 1000;
+            function stamp(iso) {
+                var d = new Date(iso);
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            }
+            function actRow(e) {
+                var row = make('div', 'bbc-act ' + e.Kind);
+                row.setAttribute('data-kind', e.Kind);
+                if (hiddenKinds[e.Kind]) { row.style.display = 'none'; }
+                [['t', stamp(e.Time)], ['k', e.Kind], ['c', e.Channel || ''], ['m', e.Message]].forEach(function (p) { row.appendChild(make('span', p[0], p[1])); });
+                if (e.Channel) { row.children[2].title = e.Channel; }
+                return row;
+            }
+            function buildKindFilters() {
+                var box = el('kindFilters');
+                box.innerHTML = '';
+                KINDS.forEach(function (x) {
+                    var b = make('button', 'bbc-kind' + (hiddenKinds[x.k] ? ' off' : ''));
+                    b.type = 'button';
+                    var dot = make('i'); dot.style.background = x.color; b.appendChild(dot);
+                    b.appendChild(document.createTextNode(x.label));
+                    b.title = 'Show or hide ' + x.label.toLowerCase();
+                    b.addEventListener('click', function () {
+                        hiddenKinds[x.k] = !hiddenKinds[x.k];
+                        b.classList.toggle('off', !!hiddenKinds[x.k]);
+                        [].forEach.call(el('activity').querySelectorAll('[data-kind="' + x.k + '"]'), function (r) { r.style.display = hiddenKinds[x.k] ? 'none' : ''; });
+                    });
+                    box.appendChild(b);
+                });
+            }
+            function renderActivityCount() {
+                el('actCount').textContent = actLines.length + ' entr' + (actLines.length === 1 ? 'y' : 'ies') + ' (the last ' + ACT_MAX + ' since Jellyfin started are kept)';
+            }
+            function pollActivity() {
+                return api('BbcLiveTv/Status/Activity?after=' + actLast).then(function (list) {
+                    if (!list || !list.length) { renderActivityCount(); return; }
+                    var box = el('activity'), frag = document.createDocumentFragment();
+                    list.forEach(function (e) { actLast = Math.max(actLast, e.Id); actLines.push(e); frag.appendChild(actRow(e)); });
+                    box.appendChild(frag);
+                    while (actLines.length > ACT_MAX) { actLines.shift(); box.removeChild(box.firstChild); }
+                    if (el('actFollow').checked) { box.scrollTop = box.scrollHeight; }
+                    renderActivityCount();
+                }, function () { });
+            }
+            function sizeActivity() {
+                var box = el('activity');
+                if (!box.offsetParent) { return; }
+                box.style.height = Math.max(300, window.innerHeight - box.getBoundingClientRect().top - 90) + 'px';
+            }
+            window.addEventListener('resize', sizeActivity);
+            function startActivity() { setTimeout(sizeActivity, 0); if (!actPoll) { pollActivity(); actPoll = setInterval(pollActivity, 2000); } }
+            function stopActivity() { if (actPoll) { clearInterval(actPoll); actPoll = null; } }
+            el('btnClearActivity').addEventListener('click', function () {
+                api('BbcLiveTv/Status/Activity/Clear', 'POST', {}).then(function () { actLines = []; el('activity').innerHTML = ''; renderActivityCount(); }, function () { });
+            });
+            el('btnCopyActivity').addEventListener('click', function () {
+                var text = actLines.map(function (e) { return stamp(e.Time) + '  ' + e.Kind + '  ' + (e.Channel ? e.Channel + '  ' : '') + e.Message; }).join('\n');
+                if (navigator.clipboard) { navigator.clipboard.writeText(text); }
+            });
+            buildKindFilters();
+
+            page.addEventListener('pageshow', function () {
+                var tab = 'status';
+                try { tab = sessionStorage.getItem('bbcTab') || 'status'; } catch (e) { }
+                showTab(tab);
+                refresh();
+                if (!poll) { poll = setInterval(refresh, 5000); }
+            });
+            page.addEventListener('pagehide', function () {
+                if (poll) { clearInterval(poll); poll = null; }
+                if (refreshPoll) { clearInterval(refreshPoll); refreshPoll = null; }
+                stopActivity();
+            });
+        })();
+    </script>
+</div>
 </body>
 </html>

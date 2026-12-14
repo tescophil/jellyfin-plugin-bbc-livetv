@@ -66,6 +66,7 @@ public static partial class Feeds
     /// <returns>The guide.</returns>
     public static async Task<string> BuildXmlTvAsync(PluginConfiguration config, BbcClient bbc, CancellationToken cancellationToken)
     {
+        var built = DateTime.UtcNow;
         var start = DateTime.UtcNow.AddHours(-2);
         var end = DateTime.UtcNow.AddHours(config.GuideHours > 0 ? config.GuideHours : 7 * 24);
         var channels = EnabledChannels(config).ToList();
@@ -84,7 +85,17 @@ public static partial class Feeds
             }
         })).ConfigureAwait(false);
 
-        return BuildXmlTv(schedules, config.EnableProgrammeImages);
+        var xml = BuildXmlTv(schedules, config.EnableProgrammeImages);
+        var hours = config.GuideHours > 0 ? config.GuideHours : 7 * 24;
+        var programmes = schedules.Sum(s => s.Programmes.Count);
+        var empty = schedules.Where(s => s.Programmes.Count == 0).Select(s => s.Channel.Id).ToList();
+        var seconds = (DateTime.UtcNow - built).TotalSeconds;
+        Status.GuideRun.Last = new Status.GuideRun(DateTime.UtcNow, channels.Count, programmes, hours, seconds, empty);
+        Status.Activity.Add(
+            empty.Count == 0 ? Status.ActivityKind.Refresh : Status.ActivityKind.Warning,
+            string.Create(CultureInfo.InvariantCulture, $"Sent Jellyfin the guide: {channels.Count} channels, {programmes} programmes over {hours} hours ({seconds:0.#}s)")
+                + (empty.Count == 0 ? string.Empty : "; no programmes for " + string.Join(", ", schedules.Where(s => s.Programmes.Count == 0).Select(s => s.Channel.Name))));
+        return xml;
     }
 
     /// <summary>

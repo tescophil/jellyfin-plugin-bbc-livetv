@@ -34,11 +34,13 @@ Unzip the build for your Jellyfin version from `dist/` into a new folder in Jell
 
 ## Status page
 
-**BBC iPlayer Live TV** appears in the dashboard's menu, under Plugins. It shows, refreshing every few seconds:
+**BBC iPlayer Live TV** appears in the dashboard's menu, under Plugins. It has three tabs, refreshing every few seconds:
 
-- who is watching which BBC channel, on which device and app, and whether it's transcoding;
-- what's recording now, what's coming up, and the series recordings on BBC channels;
-- each channel's stream health: when it was last streamed and the last error from the BBC.
+- **Status**: counts of people watching, recordings in progress, scheduled recordings and channels; a *Streaming now* table (channel, watching/recording, region, how long, CPU used by Jellyfin's ffmpeg for that channel, user, device and playback method with data rate) with a CPU bar for the BBC streams against the rest of the machine; *Coming up* (scheduled recordings, series or one-off); and a card per channel with when it was last streamed and how many times.
+- **Channels**: counts by status, the last guide refresh (with a **Refresh Guide** button), and the channel list, where you can turn channels on and off and see each one's last problem.
+- **Log**: what the plugin has done since Jellyfin started (setup, guide refreshes, streams opened, warnings and errors), filterable by kind.
+
+CPU figures read `/proc`, so they show on Linux (including Docker) only. Stream counts are kept in `stream-stats.json` in the plugin's data folder.
 
 ## Settings
 

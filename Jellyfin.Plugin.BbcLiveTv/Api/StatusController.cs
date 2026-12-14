@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
+using Jellyfin.Plugin.BbcLiveTv.Status;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Entities;
@@ -16,11 +17,13 @@ using MediaBrowser.Model.LiveTv;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.BbcLiveTv.Api;
 
 /// <summary>
-/// What's being watched and recorded on the BBC channels, for the plugin's status page. Admins only.
+/// The data behind the plugin's status page: what's streaming, who's watching, what's recording and scheduled, the
+/// channels and the activity log. Admins only.
 /// </summary>
 [ApiController]
 [Authorize(Policy = "RequiresElevation")]
@@ -32,6 +35,8 @@ public class StatusController : ControllerBase
     private readonly ILiveTvManager _liveTvManager;
     private readonly StreamStats _stats;
     private readonly IConfigurationManager _configurationManager;
+    private readonly LiveTvRegistration _registration;
+    private readonly ILogger<StatusController> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StatusController"/> class.
@@ -41,27 +46,38 @@ public class StatusController : ControllerBase
     /// <param name="liveTvManager">Instance of the <see cref="ILiveTvManager"/> interface.</param>
     /// <param name="stats">The stream stats.</param>
     /// <param name="configurationManager">Instance of the <see cref="IConfigurationManager"/> interface.</param>
-    public StatusController(ISessionManager sessionManager, ILibraryManager libraryManager, ILiveTvManager liveTvManager, StreamStats stats, IConfigurationManager configurationManager)
+    /// <param name="registration">The tuner and guide registration.</param>
+    /// <param name="logger">Instance of the <see cref="ILogger{StatusController}"/> interface.</param>
+    public StatusController(
+        ISessionManager sessionManager,
+        ILibraryManager libraryManager,
+        ILiveTvManager liveTvManager,
+        StreamStats stats,
+        IConfigurationManager configurationManager,
+        LiveTvRegistration registration,
+        ILogger<StatusController> logger)
     {
         _configurationManager = configurationManager;
         _sessionManager = sessionManager;
         _libraryManager = libraryManager;
         _liveTvManager = liveTvManager;
         _stats = stats;
+        _registration = registration;
+        _logger = logger;
     }
 
     /// <summary>
-    /// Gets what's being watched, recorded and scheduled on the BBC channels.
+    /// Gets what's streaming, watched, recorded and scheduled on the BBC channels, and the channels themselves.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The status.</returns>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<StatusDto>> GetStatus(CancellationToken cancellationToken)
+    public async Task<ActionResult> GetStatus(CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        var config = Plugin.Instance?.Configuration;
-        var enabled = config is null ? BbcChannel.All.ToList() : Feeds.EnabledChannels(config).ToList();
+        var config = Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
+        var enabled = Feeds.EnabledChannels(config).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var channelItems = new Dictionary<Guid, BbcChannel>();
         var externalIds = TunerChannelIds(config);
 
@@ -84,118 +100,233 @@ public class StatusController : ControllerBase
             return channel;
         }
 
-        var watching = new List<WatchingDto>();
+        // Who's watching which channel
+        var viewers = new List<(BbcChannel Channel, Guid ItemId, object Viewer)>();
         foreach (var session in _sessionManager.Sessions)
         {
             var item = session.NowPlayingItem;
-            if (item is null || item.Type != BaseItemKind.TvChannel)
+            if (item is null || item.Type != BaseItemKind.TvChannel || Lookup(item.Id) is not { } channel)
             {
                 continue;
             }
 
-            var channel = Lookup(item.Id);
-            if (channel is null)
+            var t = session.TranscodingInfo;
+            viewers.Add((channel, item.Id, new
             {
-                continue;
-            }
-
-            watching.Add(new WatchingDto
-            {
-                ChannelId = channel.Id,
-                ChannelName = channel.Name,
-                ItemId = item.Id,
-                Programme = CurrentProgramme(item.Id, now),
-                UserName = session.UserName ?? string.Empty,
-                DeviceName = session.DeviceName ?? string.Empty,
-                Client = session.Client ?? string.Empty,
-                RemoteEndPoint = session.RemoteEndPoint ?? string.Empty,
-                IsPaused = session.PlayState?.IsPaused ?? false,
-                PlayMethod = session.PlayState?.PlayMethod?.ToString() ?? string.Empty,
-                Transcoding = session.TranscodingInfo is { } t
-                    ? $"{t.VideoCodec ?? "?"}/{t.AudioCodec ?? "?"}{(t.Bitrate is { } b ? $" @ {b / 1000000.0:0.#} Mbps" : string.Empty)}"
-                    : null,
-            });
+                User = session.UserName ?? "Someone",
+                Device = session.DeviceName,
+                session.Client,
+                Address = session.RemoteEndPoint,
+                Method = session.PlayState?.PlayMethod?.ToString(),
+                Paused = session.PlayState?.IsPaused ?? false,
+                t?.VideoCodec,
+                t?.AudioCodec,
+                VideoDirect = t?.IsVideoDirect,
+                AudioDirect = t?.IsAudioDirect,
+                t?.Bitrate,
+                t?.Height,
+                HwAccel = t?.HardwareAccelerationType?.ToString(),
+            }));
         }
 
-        var timers = await _liveTvManager.GetTimers(new TimerQuery(), cancellationToken).ConfigureAwait(false);
-        var recordings = new List<RecordingDto>();
-        foreach (var timer in timers.Items)
+        // Recordings in progress and coming up
+        var recording = new List<(BbcChannel Channel, string Title, DateTime Ends)>();
+        List<object>? upcoming = [];
+        var timersKnown = true;
+        try
         {
-            var channel = FromExternal(timer.ExternalChannelId) ?? (timer.ChannelId == Guid.Empty ? null : Lookup(timer.ChannelId));
-            if (channel is null || timer.Status is RecordingStatus.Completed or RecordingStatus.Cancelled or RecordingStatus.Error)
+            var timers = await _liveTvManager.GetTimers(new TimerQuery(), cancellationToken).ConfigureAwait(false);
+            foreach (var timer in timers.Items.OrderBy(t => t.StartDate))
             {
-                continue;
-            }
+                var channel = FromExternal(timer.ExternalChannelId) ?? (timer.ChannelId == Guid.Empty ? null : Lookup(timer.ChannelId));
+                if (channel is null || timer.Status is RecordingStatus.Completed or RecordingStatus.Cancelled or RecordingStatus.Error || timer.EndDate <= now)
+                {
+                    continue;
+                }
 
-            recordings.Add(new RecordingDto
-            {
-                TimerId = timer.Id,
-                ChannelId = channel.Id,
-                ChannelName = channel.Name,
-                Name = timer.Name,
-                EpisodeTitle = timer.ProgramInfo?.EpisodeTitle,
-                Start = timer.StartDate,
-                End = timer.EndDate,
-                IsRecording = timer.Status == RecordingStatus.InProgress,
-                IsSeries = !string.IsNullOrEmpty(timer.SeriesTimerId),
-            });
+                if (timer.Status == RecordingStatus.InProgress)
+                {
+                    recording.Add((channel, timer.Name, timer.EndDate));
+                }
+                else
+                {
+                    upcoming.Add(new
+                    {
+                        Title = timer.Name,
+                        Episode = timer.ProgramInfo?.EpisodeTitle,
+                        Channel = channel.Name,
+                        ChannelId = channel.Id,
+                        Start = timer.StartDate,
+                        End = timer.EndDate,
+                        Series = !string.IsNullOrEmpty(timer.SeriesTimerId),
+                    });
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "BBC Live TV: couldn't read the Live TV recordings");
+            timersKnown = false;
+            upcoming = null;
         }
 
-        var seriesTimers = await _liveTvManager.GetSeriesTimers(new SeriesTimerQuery(), cancellationToken).ConfigureAwait(false);
-        var series = seriesTimers.Items
-            .Select(t => (Timer: t, Channel: FromExternal(t.ExternalChannelId) ?? (t.ChannelId == Guid.Empty ? null : Lookup(t.ChannelId))))
-            .Where(t => t.Channel is not null || t.Timer.RecordAnyChannel)
-            .Select(t => new SeriesDto
+        // A channel is streaming if someone's watching it, it's recording, or an ffmpeg is still reading it
+        var cpu = CpuMonitor.ByChannel();
+        var stats = _stats.Snapshot();
+        var streaming = BbcChannel.All
+            .Where(c => viewers.Any(v => v.Channel == c) || recording.Any(r => r.Channel == c) || (cpu?.ContainsKey(c.Id) ?? false))
+            .Select(c =>
             {
-                Name = t.Timer.Name,
-                ChannelName = t.Timer.RecordAnyChannel ? "Any channel" : t.Channel!.Name,
-                NewOnly = t.Timer.RecordNewOnly,
+                stats.TryGetValue(c.Id, out var s);
+                DateTime? started = s is { Opens: > 0 } && s.LastOpened <= now ? s.LastOpened : null;
+                var itemId = viewers.FirstOrDefault(v => v.Channel == c).ItemId;
+                return new
+                {
+                    c.Id,
+                    c.Name,
+                    Logo = c.LogoUrl,
+                    c.Region,
+                    Programme = itemId == Guid.Empty ? null : CurrentProgramme(itemId, now),
+                    Started = started,
+                    Seconds = started is null ? (long?)null : (long)(now - started.Value).TotalSeconds,
+                    Cpu = cpu is null ? (double?)null : cpu.TryGetValue(c.Id, out var p) ? p : 0,
+                    Viewers = viewers.Where(v => v.Channel == c).Select(v => v.Viewer).ToList(),
+                    Recording = recording.Where(r => r.Channel == c).Select(r => new { r.Title, Ends = r.Ends }).ToList(),
+                };
+            })
+            .OrderByDescending(s => s.Seconds ?? 0)
+            .ToList();
+
+        var lastGuide = GuideRun.Last;
+        var channels = BbcChannel.All
+            .Where(c => !c.IsRegional || config.IncludeRegionalChannels || enabled.Contains(c.Id))
+            .Select(c =>
+            {
+                stats.TryGetValue(c.Id, out var s);
+                var isEnabled = enabled.Contains(c.Id);
+                var failing = s?.LastErrorAt is { } errorAt && (s.Opens == 0 || errorAt >= s.LastOpened);
+                var noGuide = isEnabled && lastGuide is not null && lastGuide.EmptyChannels.Contains(c.Id, StringComparer.OrdinalIgnoreCase);
+                var state = !isEnabled ? "off" : failing ? "failing" : s is { Opens: > 0 } ? "working" : "untested";
+                return new
+                {
+                    c.Id,
+                    c.Name,
+                    Logo = c.LogoUrl,
+                    c.Region,
+                    c.Group,
+                    c.IsRegional,
+                    Enabled = isEnabled,
+                    State = state,
+                    Error = failing ? s!.LastError : noGuide ? "No programmes in the last guide" : null,
+                    ErrorAt = failing ? s!.LastErrorAt : noGuide ? lastGuide!.Finished : (DateTime?)null,
+                    Count = s?.Opens ?? 0,
+                    Last = s is { Opens: > 0 } ? s.LastOpened : (DateTime?)null,
+                    Failures = s?.Failures ?? 0,
+                };
             })
             .ToList();
 
-        var stats = _stats.Snapshot();
-        var channels = enabled.Select(channel =>
-        {
-            stats.TryGetValue(channel.Id, out var s);
-            return new ChannelDto
-            {
-                Id = channel.Id,
-                Name = channel.Name,
-                Number = channel.Number,
-                LogoUrl = channel.LogoUrl,
-                Viewers = watching.Count(w => w.ChannelId == channel.Id),
-                IsRecording = recordings.Any(r => r.ChannelId == channel.Id && r.IsRecording),
-                LastOpened = s?.LastOpened,
-                Opens = s?.Opens ?? 0,
-                Failures = s?.Failures ?? 0,
-                LastError = s?.LastError,
-                LastErrorAt = s?.LastErrorAt,
-            };
-        }).ToList();
-
-        return new StatusDto
+        var (refreshing, progress) = _registration.GuideRefreshState();
+        var streamsCpu = cpu?.Values.Sum();
+        return Ok(new
         {
             ServerTime = now,
+            InLiveTv = _registration.IsRegistered(),
+            Streams = streaming,
+            StreamsCpu = streamsCpu,
+            MachineCpu = CpuMonitor.MachinePercent(),
+            Cores = Environment.ProcessorCount,
+            Watching = viewers.Count,
+            RecordingCount = timersKnown ? recording.Count : (int?)null,
+            Upcoming = upcoming,
             Channels = channels,
-            Watching = watching,
-            Recordings = recordings.Where(r => r.IsRecording).OrderBy(r => r.End).ToList(),
-            Scheduled = recordings.Where(r => !r.IsRecording).OrderBy(r => r.Start).Take(20).ToList(),
-            SeriesRecordings = series,
-        };
+            Guide = lastGuide,
+            GuideHours = config.GuideHours,
+            GuideRefreshing = refreshing,
+            GuideProgress = progress,
+        });
+    }
+
+    /// <summary>
+    /// Gets the plugin's activity log.
+    /// </summary>
+    /// <param name="after">The last entry already seen, or 0 for all of them.</param>
+    /// <returns>The entries, oldest first.</returns>
+    [HttpGet("Activity")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult GetActivity([FromQuery] long after = 0)
+        => Ok(Activity.Since(after).Select(e => new { e.Id, e.Time, Kind = e.Kind.ToString(), e.Channel, e.Message }));
+
+    /// <summary>
+    /// Empties the activity log.
+    /// </summary>
+    /// <returns>That it worked.</returns>
+    [HttpPost("Activity/Clear")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult ClearActivity()
+    {
+        Activity.Clear();
+        return Ok(new { Cleared = true });
+    }
+
+    /// <summary>
+    /// Fetches the guide from the BBC again and runs Jellyfin's Refresh Guide task.
+    /// </summary>
+    /// <returns>Whether it started.</returns>
+    [HttpPost("RefreshGuide")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult RefreshGuide()
+    {
+        var started = _registration.RefreshGuideNow();
+        return Ok(new { Started = started, Message = started ? "Guide refresh started." : "A guide refresh is already running." });
+    }
+
+    /// <summary>
+    /// Turns channels on or off.
+    /// </summary>
+    /// <param name="request">The channels and whether they should be on.</param>
+    /// <returns>How many channels changed.</returns>
+    [HttpPost("Channels")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public ActionResult SetChannels([FromBody] ChannelSelection request)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null || request.Ids.Count == 0)
+        {
+            return BadRequest();
+        }
+
+        var config = plugin.Configuration;
+        var disabled = config.DisabledChannels.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = new List<string>();
+        foreach (var channel in request.Ids.Select(BbcChannel.Find).OfType<BbcChannel>())
+        {
+            if (request.Enabled ? disabled.Remove(channel.Id) : disabled.Add(channel.Id))
+            {
+                names.Add(channel.Name);
+            }
+        }
+
+        if (names.Count > 0)
+        {
+            config.DisabledChannels = [.. disabled.Order(StringComparer.OrdinalIgnoreCase)];
+            Activity.Add(ActivityKind.Info, (request.Enabled ? "Turned on " : "Turned off ") + string.Join(", ", names));
+
+            // Raises the configuration-changed event, so the guide refreshes with the new channels
+            plugin.UpdateConfiguration(config);
+        }
+
+        return Ok(new { Changed = names.Count });
     }
 
     /// <summary>
     /// Works out the ids Jellyfin's M3U tuner gives the BBC channels: "m3u_", then the MD5 of the tuner's URL,
     /// then the MD5 of the channel's stream URL.
     /// </summary>
-    private Dictionary<string, BbcChannel> TunerChannelIds(Configuration.PluginConfiguration? config)
+    private Dictionary<string, BbcChannel> TunerChannelIds(Configuration.PluginConfiguration config)
     {
         var ids = new Dictionary<string, BbcChannel>(StringComparer.OrdinalIgnoreCase);
-        if (config is null)
-        {
-            return ids;
-        }
-
         var tuners = _configurationManager.GetConfiguration<LiveTvOptions>("livetv").TunerHosts;
         foreach (var tuner in tuners.Where(t => string.Equals(t.Id, config.TunerHostId, StringComparison.OrdinalIgnoreCase) || (t.Url ?? string.Empty).Contains("/BbcLiveTv/", StringComparison.OrdinalIgnoreCase)))
         {
@@ -233,7 +364,6 @@ public class StatusController : ControllerBase
         }
 
         var programme = programmes[0];
-
         return programme is LiveTvProgram { EpisodeTitle: { Length: > 0 } episode } ? $"{programme.Name}: {episode}" : programme.Name;
     }
 }

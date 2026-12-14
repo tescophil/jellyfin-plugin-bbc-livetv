@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.9.1.0",
+        "changelog": "Status page laid out like the Pluto TV plugin: Status, Channels and Log tabs, streaming table with duration, CPU and data rate, paged Coming up and channel cards, turn channels on and off, Refresh Guide button and an activity log.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.9.1.0_jellyfin-12.zip",
+        "checksum": "b5fb7033c20475d7243aaaf4094a5d46",
+        "timestamp": "2026-12-14T10:42:27Z"
+      },
+      {
+        "version": "1.9.0.0",
+        "changelog": "Status page laid out like the Pluto TV plugin: Status, Channels and Log tabs, streaming table with duration, CPU and data rate, paged Coming up and channel cards, turn channels on and off, Refresh Guide button and an activity log.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.9.0.0_jellyfin-10.11.zip",
+        "checksum": "82ef0b625e57fbf794d7040b835e851c",
+        "timestamp": "2026-12-14T10:42:27Z"
+      },
+      {
         "version": "1.8.1.0",
         "changelog": "Channel logos centred in the guide.",
         "targetAbi": "12.0.0.0",
