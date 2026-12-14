@@ -1,20 +1,68 @@
 # BBC iPlayer Live TV for Jellyfin
 
-A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the programme guide from iPlayer. The plugin adds an M3U tuner and an XMLTV guide to Jellyfin's Live TV settings for you, so the BBC channels are ordinary tuner channels: Jellyfin's DVR can record them, one-off or as a series.
-
-Channels: BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C. Optionally, BBC One Scotland, Wales and Northern Ireland and BBC Two Wales and Northern Ireland.
+A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the programme guide from iPlayer.
 
 > **UK only.** The BBC only streams live TV to UK IP addresses, and it's the Jellyfin *server* that fetches the streams, so the server needs a UK connection. You should also hold a TV Licence to watch live TV.
 
+## Features
+
+- **The BBC's live channels in Jellyfin Live TV:** BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C. You can also add BBC One Scotland, Wales and Northern Ireland and BBC Two Wales and Northern Ireland.
+- **The iPlayer programme guide** with titles, episode titles, synopses, categories, programme images, series and episode numbers, and repeat flags. It covers 28 hours by default, and you can change that.
+- **Recording with Jellyfin's own DVR**, either one-off or as a series. The channels come from an ordinary M3U tuner and XMLTV guide.
+- **No setup.** The plugin adds its tuner and guide to Live TV by itself, keeps them up to date, and refreshes the guide when its settings change.
+- **Channel logos** sized to sit in proportion with other channels, both in the guide and on channel cards.
+- **A status page in the dashboard menu** shows who's watching what, with CPU use and data rate, plus recordings now and coming up, channel history and health, and an activity log.
+- **Builds for Jellyfin 10.11 and 12**, installed from this repository's plugin catalogue.
+
+## Status page
+
+**BBC iPlayer Live TV** appears in the dashboard's menu, under Plugins. It refreshes every few seconds and has three tabs.
+
+### Status
+
+![The Status tab](docs/status.png)
+
+- **Counts** of people watching, recordings in progress, scheduled recordings and channels in Live TV.
+- **Streaming now:** each BBC channel that's playing or recording. For each one it shows whether it's being watched or recorded, the programme, the region, how long it has been streaming and the CPU used by Jellyfin's ffmpeg for that channel. It also shows each viewer's name, device, app and address, and the playback method (direct stream or transcoding) with codecs, resolution and data rate. A bar compares the CPU used by the BBC streams with the rest of the machine.
+- **Coming up:** scheduled recordings on BBC channels, shown 5 per page by default, each marked as a series or one-off recording.
+- **Channels:** a card for each channel with when it was last streamed and how many times. You can search and sort the cards, and channels streaming now come first.
+
+### Channels
+
+![The Channels tab](docs/channels.png)
+
+- **Counts** of channels by status: working, not streamed yet, failing and turned off. Click a count to filter the list.
+- **Last guide refresh:** when Jellyfin last fetched the guide, with how many channels, programmes and hours it held. The **Refresh Guide** button fetches it again and shows the progress of Jellyfin's Refresh Guide task.
+- **Channel list:** tick or untick a channel to add it to or remove it from Live TV. The list shows each channel's region, group and status, and the last problem it had, such as a stream that the BBC refused. You can sort, filter and search it, and turn every channel shown on or off at once.
+
+### Log
+
+What the plugin has done since Jellyfin started: setting up the tuner and guide, guide refreshes, streams opened, warnings and errors. You can filter it by kind, copy it or clear it.
+
 ## How it works
 
-The approach follows the live TV part of [iPlayarr](https://github.com/Nikorag/iplayarr) (GPL-3.0). The plugin serves three things from Jellyfin itself, protected by a key it makes on first start:
+The plugin serves three things from Jellyfin itself, protected by a key it makes on first start:
 
 - `/BbcLiveTv/playlist.m3u`: the channels, for Jellyfin's M3U tuner.
-- `/BbcLiveTv/guide.xml`: the programme guide in XMLTV, read from iPlayer's `ibl.api.bbc.co.uk/ibl/v1/channels/<id>/schedule/<date>`, with titles, episode titles, synopses, categories, images, series and episode numbers where iPlayer gives them, and repeat flags.
-- `/BbcLiveTv/stream/<channel>.m3u8`: a channel's stream. The plugin asks the BBC media selector (`open.live.bbc.co.uk/mediaselector/6/.../mediaset/iptv-all/vpid/<vpid>/format/json`) for the channel's HLS streams, takes the first CDN that answers, picks the best variant (or the best under the quality cap) and hands Jellyfin a playlist pointing straight at the BBC.
+- `/BbcLiveTv/guide.xml`: the programme guide in XMLTV, read from iPlayer's schedules (`ibl.api.bbc.co.uk/ibl/v1/channels/<id>/schedule/<date>`).
+- `/BbcLiveTv/stream/<channel>.m3u8`: a channel's stream. The plugin asks the BBC's media selector (`open.live.bbc.co.uk/mediaselector/6/.../mediaset/iptv-all/vpid/<vpid>/format/json`) for the channel's HLS streams. It takes the first CDN that answers, picks the best variant (or the best under the quality cap), and hands Jellyfin a playlist that points straight at the BBC.
 
-On start-up the plugin adds a tuner called **BBC iPlayer (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and keeps their URLs up to date. Saving the plugin's settings refreshes the guide. If you remove them, they come back on the next restart. The plugin's settings page shows both URLs if you ever want to add them by hand.
+On start-up the plugin adds a tuner called **BBC iPlayer (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Saving the settings, or turning a channel on or off, refreshes the guide. The settings page shows both URLs in case you ever want to add them by hand.
+
+Jellyfin plays and records the channels like any other tuner channel. The status page reads Jellyfin's sessions and DVR timers to see who's watching and what's recording. It finds the CPU use of each channel from the ffmpeg processes that are reading that channel's stream address.
+
+## Settings
+
+Open **Settings** from the button on the right of the status page's tabs:
+
+- Turn channels on or off.
+- Add the nations' own BBC One and BBC Two.
+- Show or hide channel numbers (hidden by default).
+- Set how many hours of guide data to load (default 28).
+- Cap the stream quality.
+- Turn programme images in the guide on or off.
+
+**Guide hours** sets how far ahead the guide goes: 28 hours by default. Set it to 0 to follow Jellyfin's own **Dashboard > Live TV > Guide data days** instead. Jellyfin's setting still applies as an upper limit, and iPlayer publishes about a week ahead.
 
 ## Install
 
@@ -32,29 +80,6 @@ Jellyfin picks the right build for its version: builds whose third version numbe
 
 Unzip the build for your Jellyfin version from `dist/` into a new folder in Jellyfin's `plugins` folder (e.g. `/var/lib/jellyfin/plugins/BBC iPlayer Live TV/`, or `/config/plugins/...` in Docker), restart Jellyfin and run **Refresh Guide**.
 
-## Status page
-
-**BBC iPlayer Live TV** appears in the dashboard's menu, under Plugins. It has three tabs, refreshing every few seconds:
-
-- **Status**: counts of people watching, recordings in progress, scheduled recordings and channels; a *Streaming now* table (channel, watching/recording, region, how long, CPU used by Jellyfin's ffmpeg for that channel, user, device and playback method with data rate) with a CPU bar for the BBC streams against the rest of the machine; *Coming up* (scheduled recordings, series or one-off); and a card per channel with when it was last streamed and how many times.
-- **Channels**: counts by status, the last guide refresh (with a **Refresh Guide** button), and the channel list, where you can turn channels on and off and see each one's last problem.
-- **Log**: what the plugin has done since Jellyfin started (setup, guide refreshes, streams opened, warnings and errors), filterable by kind.
-
-CPU figures read `/proc`, so they show on Linux (including Docker) only. Stream counts are kept in `stream-stats.json` in the plugin's data folder.
-
-## Settings
-
-Open **Settings** from the status page:
-
-- Turn channels on or off.
-- Add the nations' own BBC One and BBC Two.
-- Show or hide channel numbers (hidden by default).
-- Set how many hours of guide data to load (default 28).
-- Cap the stream quality.
-- Turn programme images in the guide on or off.
-
-**Guide hours** sets how far ahead the guide goes: 28 hours by default. Set it to 0 to follow Jellyfin's own **Dashboard > Live TV > Guide data days** instead. Jellyfin's setting still applies as an upper limit, and iPlayer publishes about a week ahead.
-
 ## Build
 
 ```sh
@@ -65,7 +90,11 @@ dotnet test
 
 ## Limitations
 
-- The regional channels' ids are less well tested than the national ones.
+- **UK only:** the Jellyfin server needs a UK IP address, because the BBC refuses streams elsewhere.
+- **Regional channels:** the ids for the nations' BBC One and BBC Two are less well tested than the national channels.
+- **CPU figures:** these read `/proc`, so they only show on Linux, including Docker.
+- **Stored data:** the activity log is kept in memory and starts again when Jellyfin restarts. Stream counts are kept in `stream-stats.json` in the plugin's data folder.
+- **Guide length:** iPlayer publishes about a week of schedule, and Jellyfin's **Guide data days** setting also limits how much of the guide it keeps.
 
 ## Releasing
 
@@ -75,6 +104,6 @@ python3 release.py 1.2.0.0 "What changed"   # builds both zips into dist/ and up
 
 ## Licence
 
-GPL-3.0, as Jellyfin and iPlayarr are. Not affiliated with the BBC.
+GPL-3.0, as Jellyfin is. The way the plugin finds the BBC's live streams and schedules follows the live TV part of [iPlayarr](https://github.com/Nikorag/iplayarr) (GPL-3.0). Not affiliated with the BBC.
 
-The channel logos in `images/channels` are from [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos) (CC BY-SA), padded onto a 16:9 canvas with the logo inside the centre square (channel cards crop to a square, the guide shows the whole image). They remain the trademarks of their owners.
+The channel logos in `images/channels` are from [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos) (CC BY-SA). They are padded onto a 16:9 canvas with the logo inside the centre square, because channel cards crop to a square while the guide shows the whole image. They remain the trademarks of their owners.
