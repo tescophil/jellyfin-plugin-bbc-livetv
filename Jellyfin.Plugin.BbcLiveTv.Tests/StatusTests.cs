@@ -84,4 +84,22 @@ public class StatusTests
         Assert.Equal("602", numbers["bbc-two"]);
         Assert.False(numbers.ContainsKey("bbc-alba"));
     }
+
+    [Fact]
+    public void GuideSettings_DescribeWhatChanged()
+    {
+        var before = Configuration.GuideSettings.From(new Configuration.PluginConfiguration());
+        var after = Configuration.GuideSettings.From(new Configuration.PluginConfiguration
+        {
+            ShowChannelNumbers = true,
+            ChannelNumbering = Configuration.ChannelNumberings.Sequential,
+            ChannelNumberOffset = 500,
+            GuideHours = 12,
+            MaxBitrate = 3000000,
+        });
+        Assert.Equal(
+            ["Channel numbers turned on", "Channel numbers: sequential", "Channel number offset: 0 to 500", "Guide hours: 28 to 12"],
+            after.ChangesFrom(before));
+        Assert.Empty(after.ChangesFrom(after));
+    }
 }

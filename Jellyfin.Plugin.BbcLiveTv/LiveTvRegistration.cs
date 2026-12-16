@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.BbcLiveTv.Configuration;
 using Jellyfin.Plugin.BbcLiveTv.Status;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller;
@@ -40,6 +41,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private readonly SemaphoreSlim _lock = new(1, 1);
     private CancellationTokenRegistration _startedRegistration;
     private bool _ready;
+    private GuideSettings? _applied;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LiveTvRegistration"/> class.
@@ -81,6 +83,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
 
         if (Plugin.Instance is { } plugin)
         {
+            _applied = GuideSettings.From(plugin.Configuration);
             plugin.ConfigurationChanged += OnConfigurationChanged;
         }
 
@@ -225,11 +228,6 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
 
             if (changed)
             {
-                if (settingsChanged)
-                {
-                    Activity.Add(ActivityKind.Refresh, "Settings saved; refreshing Jellyfin's guide");
-                }
-
                 DropCachedGuide(listings.Id);
                 RefreshGuide();
             }
@@ -270,7 +268,23 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             return;
         }
 
-        _ = RegisterAsync(true);
+        // Settings saved: note what changed for the Channels tab and leave Jellyfin's channels alone until someone
+        // clicks Refresh Channels (or Jellyfin's own Refresh Guide task runs). Still make sure the tuner and guide
+        // are in Live TV, but without a refresh.
+        if (Plugin.Instance is { } plugin)
+        {
+            var now = GuideSettings.From(plugin.Configuration);
+            var changes = _applied is null ? [] : now.ChangesFrom(_applied);
+            _applied = now;
+            if (changes.Count > 0)
+            {
+                Activity.Add(ActivityKind.Info, "Settings saved: " + string.Join(", ", changes) + "; waiting for Refresh Channels");
+                plugin.Configuration.PendingChannelChanges = [.. plugin.Configuration.PendingChannelChanges ?? [], .. changes];
+                plugin.SaveConfiguration();
+            }
+        }
+
+        _ = RegisterAsync(false);
     }
 
     /// <summary>
@@ -312,7 +326,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             DropCachedGuide(config.ListingsProviderId);
         }
 
-        Activity.Add(ActivityKind.Refresh, "Guide refresh started from the status page");
+        Activity.Add(ActivityKind.Refresh, "Refresh Channels started from the status page");
         RefreshGuide();
         return true;
     }

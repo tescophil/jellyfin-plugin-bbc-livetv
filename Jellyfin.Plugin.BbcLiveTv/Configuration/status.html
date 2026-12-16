@@ -312,8 +312,8 @@
 
                 <div class="bbc-card bbc-runbar">
                     <div id="summaryLine" class="bbc-sub bbc-runline"></div>
-                    <button id="btnRefresh" is="emby-button" type="button" class="raised button-submit bbc-refresh" title="Fetch the schedules from iPlayer again and run Jellyfin's Refresh Guide task">
-                        <span class="material-icons refresh" aria-hidden="true"></span><span>Refresh Guide</span>
+                    <button id="btnRefresh" is="emby-button" type="button" class="raised button-submit bbc-refresh" title="Send Jellyfin the channel list and guide again (runs Jellyfin's Refresh Guide task)">
+                        <span class="material-icons refresh" aria-hidden="true"></span><span>Refresh Channels</span>
                     </button>
                     <div id="progressBox" class="bbc-progress" style="display:none">
                         <div class="bbc-track"><div id="progressFill" class="bbc-fill"></div></div>
@@ -426,7 +426,7 @@
                     <legend>Live TV setup</legend>
                     <div class="fieldDescription">
                         The plugin adds a tuner called <b>BBC iPlayer (plugin)</b> and an XMLTV guide under <b>Dashboard &gt; Live TV</b> by itself, so the channels can be
-                        recorded like any other tuner's. Turn channels on and off in the Channels tab. Saving here refreshes the guide.
+                        recorded like any other tuner's. Turn channels on and off in the Channels tab. Changes saved here wait until you click <b>Refresh Channels</b> in the Channels tab.
                         If the tuner or guide is ever missing, add them by hand:<br />
                         M3U tuner: <code id="playlistUrl" class="bbc-url"></code><br />
                         XMLTV guide: <code id="guideUrl" class="bbc-url"></code>
@@ -906,14 +906,14 @@
                     parts.push(g.Channels + ' channels, ' + g.Programmes + ' programmes over ' + g.Hours + ' hours (took ' + (g.Seconds < 10 ? g.Seconds.toFixed(1) : Math.round(g.Seconds)) + 's)');
                     if (g.EmptyChannels && g.EmptyChannels.length) { parts.push(g.EmptyChannels.length + ' channel' + (g.EmptyChannels.length === 1 ? '' : 's') + ' with no programmes'); }
                 } else {
-                    parts.push('Jellyfin has not fetched the guide since it started. It does so with its Refresh Guide task, or click Refresh Guide.');
+                    parts.push('Jellyfin has not fetched the guide since it started. It does so with its Refresh Guide task, or click Refresh Channels.');
                 }
                 el('summaryLine').textContent = parts.join(' - ');
                 var pending = r.PendingChanges || [];
                 el('pendingBox').style.display = pending.length ? '' : 'none';
                 el('pendingTitle').textContent = pending.length === 1
-                    ? 'There is 1 pending change to the channel list. Refresh the guide to send it to Jellyfin.'
-                    : 'There are ' + pending.length + ' pending changes to the channel list. Refresh the guide to send them to Jellyfin.';
+                    ? 'There is 1 pending change. Click Refresh Channels to send it to Jellyfin.'
+                    : 'There are ' + pending.length + ' pending changes. Click Refresh Channels to send them to Jellyfin.';
                 var ul = el('pendingList');
                 ul.innerHTML = '';
                 pending.slice(-8).forEach(function (p) { ul.appendChild(make('li', null, p)); });
@@ -938,7 +938,7 @@
                 api('BbcLiveTv/Status/RefreshGuide', 'POST', {}).then(function (r) {
                     el('actionMessage').textContent = r.Message;
                     setTimeout(refresh, 800);
-                }, function () { el('btnRefresh').disabled = false; el('actionMessage').textContent = 'Could not start the guide refresh.'; });
+                }, function () { el('btnRefresh').disabled = false; el('actionMessage').textContent = 'Could not start Refresh Channels.'; });
             });
 
             // ---------- everything from one poll ----------
@@ -1071,7 +1071,7 @@
                     return ApiClient.updatePluginConfiguration(pluginId, c);
                 }).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);
-                    setTimeout(refresh, 1500);
+                    setTimeout(refresh, 800);
                 }, function () { Dashboard.hideLoadingMsg(); });
                 return false;
             });

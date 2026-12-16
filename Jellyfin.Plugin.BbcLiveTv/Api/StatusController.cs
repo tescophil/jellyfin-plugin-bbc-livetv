@@ -285,7 +285,7 @@ public class StatusController : ControllerBase
     public ActionResult RefreshGuide()
     {
         var started = _registration.RefreshGuideNow();
-        return Ok(new { Started = started, Message = started ? "Guide refresh started." : "A guide refresh is already running." });
+        return Ok(new { Started = started, Message = started ? "Refresh Channels started." : "Jellyfin is already refreshing its channels and guide." });
     }
 
     /// <summary>
@@ -319,7 +319,7 @@ public class StatusController : ControllerBase
         {
             config.DisabledChannels = [.. disabled.Order(StringComparer.OrdinalIgnoreCase)];
             var change = (request.Enabled ? "Turned on " : "Turned off ") + string.Join(", ", names);
-            Activity.Add(ActivityKind.Info, change + "; waiting for a guide refresh");
+            Activity.Add(ActivityKind.Info, change + "; waiting for Refresh Channels");
             AddPendingChange(plugin, change);
         }
 
@@ -354,7 +354,7 @@ public class StatusController : ControllerBase
 
         config.ChannelNumberOverrides = [.. overrides.Order(StringComparer.OrdinalIgnoreCase)];
         var change = string.IsNullOrEmpty(number) ? $"{channel.Name}: number set back to the numbering scheme's" : $"{channel.Name}: number set to {number}";
-        Activity.Add(ActivityKind.Info, change + "; waiting for a guide refresh");
+        Activity.Add(ActivityKind.Info, change + "; waiting for Refresh Channels");
         AddPendingChange(plugin, change);
         return Ok(new { Number = Feeds.ChannelNumbers(config).TryGetValue(channel.Id, out var now) ? now : null });
     }
