@@ -252,6 +252,7 @@ public class StatusController : ControllerBase
             GuideRefreshing = refreshing,
             GuideProgress = progress,
             GuideRefreshByPlugin = byPlugin,
+            Version = Plugin.Instance?.Version.ToString(),
         });
     }
 

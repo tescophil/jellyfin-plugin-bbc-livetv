@@ -120,7 +120,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         for (var attempt = 1; attempt <= 30; attempt++)
         {
             // Jellyfin's scheduled tasks (Refresh Guide among them) are only set up once start-up has finished
-            if (FindRefreshGuideTask() is not null && await RegisterAsync(false, attempt == 30).ConfigureAwait(false))
+            if (FindRefreshGuideTask() is not null && await RegisterAsync(attempt == 30).ConfigureAwait(false))
             {
                 return;
             }
@@ -139,10 +139,9 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// <summary>
     /// Makes sure the tuner and guide provider exist and point at this server.
     /// </summary>
-    /// <param name="settingsChanged">Whether the plugin's settings have just changed, so the guide must be reloaded.</param>
     /// <param name="logFailure">Whether to log a failure as an error.</param>
     /// <returns>Whether it worked.</returns>
-    public async Task<bool> RegisterAsync(bool settingsChanged, bool logFailure = true)
+    public async Task<bool> RegisterAsync(bool logFailure = true)
     {
         var plugin = Plugin.Instance;
         if (plugin is null)
@@ -167,9 +166,11 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
 
             var tuner = liveTv.TunerHosts.FirstOrDefault(t => string.Equals(t.Id, config.TunerHostId, StringComparison.OrdinalIgnoreCase))
                 ?? liveTv.TunerHosts.FirstOrDefault(t => string.Equals(t.Type, "m3u", StringComparison.OrdinalIgnoreCase) && (t.Url ?? string.Empty).Contains(PathMarker, StringComparison.OrdinalIgnoreCase));
-            var changed = settingsChanged;
+            // Only a brand new tuner or guide needs a refresh; anything else waits for Refresh Channels
+            var created = false;
             if (tuner is null || !string.Equals(tuner.Url, playlistUrl, StringComparison.Ordinal))
             {
+                created |= tuner is null;
                 tuner ??= new TunerHostInfo
                 {
                     Type = "m3u",
@@ -183,8 +184,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 tuner.Url = playlistUrl;
                 tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
                 _logger.LogInformation("BBC Live TV: set up the M3U tuner at {Url}", baseUrl);
-                Activity.Add(ActivityKind.Setup, $"Added the M3U tuner \"{TunerName}\" to Live TV ({baseUrl}/playlist.m3u)");
-                changed = true;
+                Activity.Add(ActivityKind.Setup, $"Set the M3U tuner \"{TunerName}\" in Live TV to {baseUrl}/playlist.m3u");
             }
 
             if (!string.Equals(config.TunerHostId, tuner.Id, StringComparison.Ordinal))
@@ -199,6 +199,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 || !string.Equals(listings.Path, guideUrl, StringComparison.Ordinal)
                 || !listings.EnabledTuners.Contains(tuner.Id, StringComparer.OrdinalIgnoreCase))
             {
+                created |= listings is null;
                 listings ??= new ListingsProviderInfo
                 {
                     Type = "xmltv",
@@ -213,8 +214,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 listings.EnabledTuners = listings.EnabledTuners.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 listings = await _listingsManager.SaveListingProvider(listings, false, false).ConfigureAwait(false);
                 _logger.LogInformation("BBC Live TV: set up the XMLTV guide at {Url}", baseUrl);
-                Activity.Add(ActivityKind.Setup, $"Added the XMLTV guide to Live TV ({baseUrl}/guide.xml)");
-                changed = true;
+                Activity.Add(ActivityKind.Setup, $"Set the XMLTV guide in Live TV to {baseUrl}/guide.xml");
             }
 
             if (!string.Equals(config.ListingsProviderId, listings.Id, StringComparison.Ordinal))
@@ -223,17 +223,16 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 plugin.SaveConfiguration();
             }
 
-            // A new version may change the playlist or guide, so refresh once after an update
+            // An update doesn't touch Jellyfin's channels: they stay as they are until the next refresh
             var version = plugin.Version.ToString();
             if (!string.Equals(config.LastVersion, version, StringComparison.Ordinal))
             {
-                Activity.Add(ActivityKind.Setup, $"Updated to version {version}; refreshing the guide");
+                Activity.Add(ActivityKind.Setup, $"Updated to version {version}");
                 config.LastVersion = version;
                 plugin.SaveConfiguration();
-                changed = true;
             }
 
-            if (changed)
+            if (created)
             {
                 DropCachedGuide(listings.Id);
                 RefreshGuide();
@@ -291,7 +290,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             }
         }
 
-        _ = RegisterAsync(false);
+        _ = RegisterAsync();
     }
 
     /// <summary>

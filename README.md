@@ -9,7 +9,7 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 - **The BBC's live channels in Jellyfin Live TV:** BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C, plus BBC One Scotland, Wales and Northern Ireland and BBC Two Wales and Northern Ireland. All of them are on by default, and you can turn any of them off in the Channels tab.
 - **The iPlayer programme guide** with titles, episode titles, synopses, categories, programme images, series and episode numbers, and repeat flags. It covers 28 hours by default, and you can change that.
 - **Recording with Jellyfin's own DVR**, either one-off or as a series. The channels come from an ordinary M3U tuner and XMLTV guide.
-- **No setup.** The plugin adds its tuner and guide to Live TV by itself, and keeps them up to date. Changes wait until you click **Refresh Channels**, so you can make several at once.
+- **No setup.** The plugin adds its tuner and guide to Live TV by itself, and keeps them up to date. It never refreshes on its own, not even after an update: changes wait until you click **Refresh Channels**, so you can make several at once.
 - **Channel numbers:** optional. Use the BBC's own Freeview numbers or number the channels 1, 2, 3 in alphabetical order, add an offset, or give any channel its own number.
 - **Channel logos** sized to sit in proportion with other channels, both in the guide and on channel cards.
 - **A status page in the dashboard menu** shows who's watching what, with CPU use and data rate, plus recordings now and coming up, channel history and health, and an activity log.
@@ -75,7 +75,7 @@ Turn channels on and off in the Channels tab. Nothing refreshes automatically. S
    `https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/manifest.json`
 2. Find **BBC iPlayer Live TV** in the catalogue (category Live TV) and install it.
 3. Restart Jellyfin.
-4. The plugin adds its tuner and guide and refreshes the guide. The channels then appear in **Live TV**.
+4. The plugin adds its tuner and guide and refreshes the guide once, the first time only. The channels then appear in **Live TV**.
 
 Jellyfin picks the right build for its version: builds whose third version number is even (e.g. 1.1.0.0) are for 10.11.x, odd ones (e.g. 1.1.1.0) are for 12.x.
 

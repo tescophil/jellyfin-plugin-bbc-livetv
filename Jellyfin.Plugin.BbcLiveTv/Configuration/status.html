@@ -229,7 +229,7 @@
                 <div class="bbc-mark"><img src="https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/images/logo.png" alt="" /></div>
                 <div class="bbc-title">
                     <h2>BBC iPlayer Live TV</h2>
-                    <div>The BBC's live channels and iPlayer guide in Jellyfin Live TV</div>
+                    <div>The BBC's live channels and iPlayer guide in Jellyfin Live TV<span id="runningVersion"></span></div>
                 </div>
                 <div id="liveTvChip" class="bbc-chip" title="The plugin adds its M3U tuner and XMLTV guide to Jellyfin's Live TV by itself">
                     <span class="bbc-dot"></span><span id="liveTvChipText">Checking Live TV...</span>
@@ -947,6 +947,7 @@
                 var chip = el('liveTvChip');
                 chip.className = 'bbc-chip ' + (r.InLiveTv ? 'ok' : 'warn');
                 el('liveTvChipText').textContent = r.InLiveTv ? 'Added to Live TV' : 'Not in Live TV yet';
+                el('runningVersion').textContent = r.Version ? ' \u00b7 version ' + r.Version : '';
                 setN('nWatching', r.Watching);
                 setN('nRecording', r.RecordingCount);
                 setN('nScheduled', r.Upcoming ? r.Upcoming.length : null);

@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.14.1.0",
+        "changelog": "No automatic channel refresh after a plugin update; only the first set-up of the tuner and guide refreshes. The page header shows the running version.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.14.1.0_jellyfin-12.zip",
+        "checksum": "64198b475f325cd3c4cd794f47fbdefd",
+        "timestamp": "2026-12-16T09:40:28Z"
+      },
+      {
+        "version": "1.14.0.0",
+        "changelog": "No automatic channel refresh after a plugin update; only the first set-up of the tuner and guide refreshes. The page header shows the running version.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.14.0.0_jellyfin-10.11.zip",
+        "checksum": "129356aa1d57496d9d017dfad19572ed",
+        "timestamp": "2026-12-16T09:40:28Z"
+      },
+      {
         "version": "1.13.1.0",
         "changelog": "The Log tab now says when Jellyfin's Refresh Guide task was started by something other than this plugin, and the Channels tab labels such a refresh, so it can't be mistaken for an automatic refresh by the plugin.",
         "targetAbi": "12.0.0.0",
