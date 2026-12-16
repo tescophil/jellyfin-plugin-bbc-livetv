@@ -80,6 +80,15 @@ public class BbcLiveTvController : ControllerBase
         }
 
         var xml = await Feeds.BuildXmlTvAsync(config, _bbc, cancellationToken).ConfigureAwait(false);
+
+        // Jellyfin reads the channel list just before the guide, so changes waiting for a refresh are in now
+        if (config.PendingChannelChanges is { Length: > 0 } pending && Plugin.Instance is { } plugin)
+        {
+            config.PendingChannelChanges = [];
+            plugin.SaveConfiguration();
+            Activity.Add(ActivityKind.Refresh, $"Jellyfin picked up {pending.Length} channel list change{(pending.Length == 1 ? string.Empty : "s")}");
+        }
+
         return Content(xml, MediaTypeNames.Application.Xml, Encoding.UTF8);
     }
 

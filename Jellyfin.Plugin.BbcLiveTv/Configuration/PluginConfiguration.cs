@@ -56,6 +56,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public string[] ChannelNumberOverrides { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the channel list changes made in the Channels tab that Jellyfin hasn't picked up yet: they wait
+    /// for the next guide refresh.
+    /// </summary>
+    public string[] PendingChannelChanges { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the highest stream bitrate to use, in bits per second. 0 picks the best quality offered.
     /// </summary>
     public int MaxBitrate { get; set; }

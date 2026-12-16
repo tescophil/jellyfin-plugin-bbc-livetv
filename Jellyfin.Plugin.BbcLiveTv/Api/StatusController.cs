@@ -248,6 +248,7 @@ public class StatusController : ControllerBase
             Guide = lastGuide,
             GuideHours = config.GuideHours,
             ShowChannelNumbers = config.ShowChannelNumbers,
+            PendingChanges = config.PendingChannelChanges ?? [],
             GuideRefreshing = refreshing,
             GuideProgress = progress,
         });
@@ -317,10 +318,9 @@ public class StatusController : ControllerBase
         if (names.Count > 0)
         {
             config.DisabledChannels = [.. disabled.Order(StringComparer.OrdinalIgnoreCase)];
-            Activity.Add(ActivityKind.Info, (request.Enabled ? "Turned on " : "Turned off ") + string.Join(", ", names));
-
-            // Raises the configuration-changed event, so the guide refreshes with the new channels
-            plugin.UpdateConfiguration(config);
+            var change = (request.Enabled ? "Turned on " : "Turned off ") + string.Join(", ", names);
+            Activity.Add(ActivityKind.Info, change + "; waiting for a guide refresh");
+            AddPendingChange(plugin, change);
         }
 
         return Ok(new { Changed = names.Count });
@@ -353,9 +353,21 @@ public class StatusController : ControllerBase
         }
 
         config.ChannelNumberOverrides = [.. overrides.Order(StringComparer.OrdinalIgnoreCase)];
-        Activity.Add(ActivityKind.Info, string.IsNullOrEmpty(number) ? "Channel number set back to the numbering scheme's" : $"Channel number set to {number}", channel.Name);
-        plugin.UpdateConfiguration(config);
+        var change = string.IsNullOrEmpty(number) ? $"{channel.Name}: number set back to the numbering scheme's" : $"{channel.Name}: number set to {number}";
+        Activity.Add(ActivityKind.Info, change + "; waiting for a guide refresh");
+        AddPendingChange(plugin, change);
         return Ok(new { Number = Feeds.ChannelNumbers(config).TryGetValue(channel.Id, out var now) ? now : null });
+    }
+
+    /// <summary>
+    /// Saves a channel list change without telling Jellyfin, so it waits for the next guide refresh, and notes it
+    /// for the Channels tab. Saving this way doesn't raise the configuration-changed event that refreshes the guide.
+    /// </summary>
+    private static void AddPendingChange(Plugin plugin, string change)
+    {
+        var config = plugin.Configuration;
+        config.PendingChannelChanges = [.. config.PendingChannelChanges ?? [], change];
+        plugin.SaveConfiguration();
     }
 
     /// <summary>

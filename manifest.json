@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.11.1.0",
+        "changelog": "Changes in the Channels tab (turning channels on or off, channel numbers) no longer refresh the guide straight away. They're saved and listed as pending changes until you click Refresh Guide.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.11.1.0_jellyfin-12.zip",
+        "checksum": "c5f9939b73a4be4dd0e9c5d0018af7cc",
+        "timestamp": "2026-12-16T08:47:45Z"
+      },
+      {
+        "version": "1.11.0.0",
+        "changelog": "Changes in the Channels tab (turning channels on or off, channel numbers) no longer refresh the guide straight away. They're saved and listed as pending changes until you click Refresh Guide.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.11.0.0_jellyfin-10.11.zip",
+        "checksum": "237ee51a52be88dd7abdfcdf65c0d5ef",
+        "timestamp": "2026-12-16T08:47:45Z"
+      },
+      {
         "version": "1.10.1.0",
         "changelog": "Settings are now a tab on the status page. All channels, including the nations' BBC One and BBC Two, are on by default; turn them on and off in the Channels tab. Channel numbers: the BBC's Freeview numbers or sequential, with an offset, and each channel's number editable in the Channels tab.",
         "targetAbi": "12.0.0.0",
