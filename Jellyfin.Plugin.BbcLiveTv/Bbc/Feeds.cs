@@ -23,9 +23,90 @@ public static partial class Feeds
     /// <param name="config">The plugin's settings.</param>
     /// <returns>The channels.</returns>
     public static IEnumerable<BbcChannel> EnabledChannels(PluginConfiguration config)
-        => BbcChannel.All.Where(channel =>
-            (!channel.IsRegional || config.IncludeRegionalChannels)
-            && !config.DisabledChannels.Contains(channel.Id, StringComparer.OrdinalIgnoreCase));
+        => BbcChannel.All.Where(channel => !config.DisabledChannels.Contains(channel.Id, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Works out the channel numbers shown in Jellyfin, following the plugin's numbering settings.
+    /// </summary>
+    /// <param name="config">The plugin's settings.</param>
+    /// <returns>The number of each channel that's turned on, by channel id, or an empty map if numbers are off.</returns>
+    public static IReadOnlyDictionary<string, string> ChannelNumbers(PluginConfiguration config)
+    {
+        if (!config.ShowChannelNumbers)
+        {
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        var numbers = SchemeNumbers(config);
+        foreach (var (id, number) in NumberOverrides(config))
+        {
+            if (numbers.ContainsKey(id))
+            {
+                numbers[id] = number;
+            }
+        }
+
+        return numbers;
+    }
+
+    /// <summary>
+    /// Gets the channel numbers set by hand.
+    /// </summary>
+    /// <param name="config">The plugin's settings.</param>
+    /// <returns>The numbers by channel id.</returns>
+    public static IReadOnlyDictionary<string, string> NumberOverrides(PluginConfiguration config)
+    {
+        var overrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in config.ChannelNumberOverrides ?? [])
+        {
+            var eq = entry.IndexOf('=', StringComparison.Ordinal);
+            if (eq > 0 && IsValidNumber(entry[(eq + 1)..]))
+            {
+                overrides[entry[..eq].Trim()] = entry[(eq + 1)..].Trim();
+            }
+        }
+
+        return overrides;
+    }
+
+    /// <summary>
+    /// Checks a channel number typed by hand: a whole number, optionally with a sub-number such as 101.1.
+    /// </summary>
+    /// <param name="number">The number.</param>
+    /// <returns>Whether it's valid.</returns>
+    public static bool IsValidNumber(string? number) => number is not null && ChannelNumberPattern().IsMatch(number.Trim());
+
+    /// <summary>
+    /// Works out the channel numbers the numbering scheme gives, without numbers set by hand.
+    /// </summary>
+    /// <param name="config">The plugin's settings.</param>
+    /// <returns>The number of each channel that's turned on, by channel id.</returns>
+    public static Dictionary<string, string> SchemeNumbers(PluginConfiguration config)
+    {
+        var numbers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        var offset = config.ChannelNumberOffset;
+        if (string.Equals(config.ChannelNumbering, ChannelNumberings.Sequential, StringComparison.OrdinalIgnoreCase))
+        {
+            var i = 0;
+            foreach (var channel in EnabledChannels(config).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                numbers[channel.Id] = (++i + offset).ToString(CultureInfo.InvariantCulture);
+            }
+
+            return numbers;
+        }
+
+        foreach (var channel in EnabledChannels(config))
+        {
+            // The offset goes on the whole number, so 101.1 with 500 added is 601.1
+            var dot = channel.Number.IndexOf('.', StringComparison.Ordinal);
+            var main = int.Parse(dot < 0 ? channel.Number : channel.Number[..dot], CultureInfo.InvariantCulture) + offset;
+            numbers[channel.Id] = main.ToString(CultureInfo.InvariantCulture) + (dot < 0 ? string.Empty : channel.Number[dot..]);
+        }
+
+        return numbers;
+    }
 
     /// <summary>
     /// Builds the M3U playlist.
@@ -36,12 +117,13 @@ public static partial class Feeds
     public static string BuildM3u(PluginConfiguration config, string baseUrl)
     {
         var builder = new StringBuilder("#EXTM3U\n");
+        var numbers = ChannelNumbers(config);
         foreach (var channel in EnabledChannels(config))
         {
             builder.Append(CultureInfo.InvariantCulture, $"#EXTINF:-1 tvg-id=\"{channel.Id}\"");
-            if (config.ShowChannelNumbers)
+            if (numbers.TryGetValue(channel.Id, out var number))
             {
-                builder.Append(CultureInfo.InvariantCulture, $" tvg-chno=\"{channel.Number}\"");
+                builder.Append(CultureInfo.InvariantCulture, $" tvg-chno=\"{number}\"");
             }
 
             builder.Append(CultureInfo.InvariantCulture, $" tvg-name=\"{channel.Name}\"");
@@ -258,6 +340,9 @@ public static partial class Feeds
 
     [GeneratedRegex(@"^(?:Series (?<series>\d+): )?(?<episode>\d+)\. ")]
     private static partial Regex EpisodeRegex();
+
+    [GeneratedRegex(@"^\d{1,5}(\.\d{1,3})?$", RegexOptions.CultureInvariant)]
+    private static partial Regex ChannelNumberPattern();
 
     private sealed class Utf8StringWriter(StringBuilder builder) : System.IO.StringWriter(builder, CultureInfo.InvariantCulture)
     {

@@ -34,15 +34,26 @@ public class PluginConfiguration : BasePluginConfiguration
     public string[] DisabledChannels { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets a value indicating whether the nations' own BBC One and BBC Two (Scotland, Wales and
-    /// Northern Ireland) are offered alongside the national channels.
-    /// </summary>
-    public bool IncludeRegionalChannels { get; set; }
-
-    /// <summary>
     /// Gets or sets a value indicating whether channels get numbers in Jellyfin (shown before their names).
     /// </summary>
     public bool ShowChannelNumbers { get; set; }
+
+    /// <summary>
+    /// Gets or sets how channels are numbered: "Programme" uses the BBC's own channel numbers (Freeview's),
+    /// "Sequential" numbers the channels 1, 2, 3... in alphabetical order.
+    /// </summary>
+    public string ChannelNumbering { get; set; } = ChannelNumberings.Programme;
+
+    /// <summary>
+    /// Gets or sets a number added to every channel number, e.g. 500 to put the BBC channels after another tuner's.
+    /// </summary>
+    public int ChannelNumberOffset { get; set; }
+
+    /// <summary>
+    /// Gets or sets channel numbers set by hand in the Channels tab, as "channel-id=number". They replace the
+    /// numbering scheme's number for that channel (the offset isn't added).
+    /// </summary>
+    public string[] ChannelNumberOverrides { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the highest stream bitrate to use, in bits per second. 0 picks the best quality offered.

@@ -51,12 +51,6 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
                 EmbeddedResourcePath = string.Format(CultureInfo.InvariantCulture, "{0}.Configuration.status.html", GetType().Namespace),
                 EnableInMainMenu = true,
                 MenuIcon = "live_tv",
-            },
-            new PluginPageInfo
-            {
-                Name = "BbcLiveTvSettings",
-                DisplayName = "BBC iPlayer Live TV Settings",
-                EmbeddedResourcePath = string.Format(CultureInfo.InvariantCulture, "{0}.Configuration.settings.html", GetType().Namespace),
             }
         ];
     }

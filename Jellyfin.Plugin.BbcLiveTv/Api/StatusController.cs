@@ -198,8 +198,10 @@ public class StatusController : ControllerBase
             .ToList();
 
         var lastGuide = GuideRun.Last;
+        var numbers = Feeds.ChannelNumbers(config);
+        var schemeNumbers = Feeds.SchemeNumbers(config);
+        var customNumbers = Feeds.NumberOverrides(config);
         var channels = BbcChannel.All
-            .Where(c => !c.IsRegional || config.IncludeRegionalChannels || enabled.Contains(c.Id))
             .Select(c =>
             {
                 stats.TryGetValue(c.Id, out var s);
@@ -211,6 +213,9 @@ public class StatusController : ControllerBase
                 {
                     c.Id,
                     c.Name,
+                    Number = numbers.TryGetValue(c.Id, out var number) ? number : null,
+                    SchemeNumber = schemeNumbers.TryGetValue(c.Id, out var schemeNumber) ? schemeNumber : null,
+                    CustomNumber = customNumbers.TryGetValue(c.Id, out var customNumber) ? customNumber : null,
                     Logo = c.LogoUrl,
                     c.Region,
                     c.Group,
@@ -242,6 +247,7 @@ public class StatusController : ControllerBase
             Channels = channels,
             Guide = lastGuide,
             GuideHours = config.GuideHours,
+            ShowChannelNumbers = config.ShowChannelNumbers,
             GuideRefreshing = refreshing,
             GuideProgress = progress,
         });
@@ -318,6 +324,38 @@ public class StatusController : ControllerBase
         }
 
         return Ok(new { Changed = names.Count });
+    }
+
+    /// <summary>
+    /// Sets a channel's number by hand, or puts it back to the numbering scheme's.
+    /// </summary>
+    /// <param name="request">The channel and its number, or an empty number to use the scheme's.</param>
+    /// <returns>The channel's number now.</returns>
+    [HttpPost("ChannelNumber")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public ActionResult SetChannelNumber([FromBody] ChannelNumberRequest request)
+    {
+        var plugin = Plugin.Instance;
+        var channel = BbcChannel.Find(request.Id);
+        var number = request.Number?.Trim();
+        if (plugin is null || channel is null || (!string.IsNullOrEmpty(number) && !Feeds.IsValidNumber(number)))
+        {
+            return BadRequest(new { Message = "Channel numbers are a whole number, optionally with a sub-number, such as 101 or 101.1." });
+        }
+
+        var config = plugin.Configuration;
+        var overrides = Feeds.NumberOverrides(config).Where(o => !string.Equals(o.Key, channel.Id, StringComparison.OrdinalIgnoreCase))
+            .Select(o => $"{o.Key}={o.Value}").ToList();
+        if (!string.IsNullOrEmpty(number))
+        {
+            overrides.Add($"{channel.Id}={number}");
+        }
+
+        config.ChannelNumberOverrides = [.. overrides.Order(StringComparer.OrdinalIgnoreCase)];
+        Activity.Add(ActivityKind.Info, string.IsNullOrEmpty(number) ? "Channel number set back to the numbering scheme's" : $"Channel number set to {number}", channel.Name);
+        plugin.UpdateConfiguration(config);
+        return Ok(new { Number = Feeds.ChannelNumbers(config).TryGetValue(channel.Id, out var now) ? now : null });
     }
 
     /// <summary>

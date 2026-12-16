@@ -35,4 +35,53 @@ public class StatusTests
         Assert.Equal(region, channel.Region);
         Assert.Equal(group, channel.Group);
     }
+
+    [Fact]
+    public void ChannelNumbers_ProgrammeScheme_WithOffset()
+    {
+        var config = new Configuration.PluginConfiguration { ShowChannelNumbers = true, ChannelNumberOffset = 500 };
+        var numbers = Feeds.ChannelNumbers(config);
+        Assert.Equal("601", numbers["bbc-one"]);
+        Assert.Equal("601.1", numbers["bbc-one-scotland"]);
+        Assert.Equal("523", numbers["bbc-three"]);
+        Assert.Equal(16, numbers.Count);
+    }
+
+    [Fact]
+    public void ChannelNumbers_Sequential_AlphabeticalOverEnabledChannels()
+    {
+        var config = new Configuration.PluginConfiguration
+        {
+            ShowChannelNumbers = true,
+            ChannelNumbering = Configuration.ChannelNumberings.Sequential,
+            ChannelNumberOffset = 10,
+            DisabledChannels = ["bbc-alba"],
+        };
+        var numbers = Feeds.ChannelNumbers(config);
+        Assert.Equal("11", numbers["bbc-four"]);
+        Assert.Equal("12", numbers["bbc-news"]);
+        Assert.False(numbers.ContainsKey("bbc-alba"));
+        Assert.Equal("25", numbers["s4c"]);
+    }
+
+    [Fact]
+    public void ChannelNumbers_Off_GivesNone()
+        => Assert.Empty(Feeds.ChannelNumbers(new Configuration.PluginConfiguration()));
+
+    [Fact]
+    public void ChannelNumbers_OverridesReplaceTheScheme()
+    {
+        var config = new Configuration.PluginConfiguration
+        {
+            ShowChannelNumbers = true,
+            ChannelNumberOffset = 500,
+            ChannelNumberOverrides = ["bbc-one=1", "cbbc=70.5", "bbc-two=bad", "bbc-alba=9"],
+            DisabledChannels = ["bbc-alba"],
+        };
+        var numbers = Feeds.ChannelNumbers(config);
+        Assert.Equal("1", numbers["bbc-one"]);
+        Assert.Equal("70.5", numbers["cbbc"]);
+        Assert.Equal("602", numbers["bbc-two"]);
+        Assert.False(numbers.ContainsKey("bbc-alba"));
+    }
 }

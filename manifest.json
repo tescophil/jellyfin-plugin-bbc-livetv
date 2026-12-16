@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.10.1.0",
+        "changelog": "Settings are now a tab on the status page. All channels, including the nations' BBC One and BBC Two, are on by default; turn them on and off in the Channels tab. Channel numbers: the BBC's Freeview numbers or sequential, with an offset, and each channel's number editable in the Channels tab.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.10.1.0_jellyfin-12.zip",
+        "checksum": "571b1d60c0d3818001e28c29384e5287",
+        "timestamp": "2026-12-16T08:28:38Z"
+      },
+      {
+        "version": "1.10.0.0",
+        "changelog": "Settings are now a tab on the status page. All channels, including the nations' BBC One and BBC Two, are on by default; turn them on and off in the Channels tab. Channel numbers: the BBC's Freeview numbers or sequential, with an offset, and each channel's number editable in the Channels tab.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.10.0.0_jellyfin-10.11.zip",
+        "checksum": "0c13cc7f972bfe8d8d2f8ac9cde0c294",
+        "timestamp": "2026-12-16T08:28:38Z"
+      },
+      {
         "version": "1.9.1.0",
         "changelog": "Status page laid out like the Pluto TV plugin: Status, Channels and Log tabs, streaming table with duration, CPU and data rate, paged Coming up and channel cards, turn channels on and off, Refresh Guide button and an activity log.",
         "targetAbi": "12.0.0.0",

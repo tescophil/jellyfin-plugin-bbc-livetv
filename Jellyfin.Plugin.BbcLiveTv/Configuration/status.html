@@ -39,8 +39,6 @@
             padding: .75em 1.1em; font-size: 1em; cursor: pointer; transition: opacity .15s; }
         #BbcLiveTvStatusPage .bbc-tab:hover { opacity: .9; }
         #BbcLiveTvStatusPage .bbc-tab.active { opacity: 1; border-bottom-color: var(--bbc-accent); font-weight: 600; }
-            background: none; border: 1px solid var(--bbc-line); border-radius: 2em; color: inherit; opacity: .8; padding: .35em .9em;
-            font-size: .88em; cursor: pointer; }
         #BbcLiveTvStatusPage .bbc-activity { height: calc(100vh - 360px); min-height: 300px; overflow-y: auto; background: rgba(0,0,0,.35);
             border: 1px solid var(--bbc-line); border-radius: 8px; padding: .5em .2em; font-family: ui-monospace, Menlo, Consolas, monospace;
             font-size: .85em; line-height: 1.5; }
@@ -184,11 +182,6 @@
         }
         #BbcLiveTvStatusPage .bbc-mark { background: #000; overflow: hidden; }
         #BbcLiveTvStatusPage .bbc-mark img { width: 100%; height: 100%; object-fit: cover; }
-        #BbcLiveTvStatusPage .bbc-settings { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: .35em;
-            background: none; border: 1px solid var(--bbc-line); border-radius: 2em; color: inherit; opacity: .8; padding: .35em .9em;
-            font-size: .88em; cursor: pointer; }
-        #BbcLiveTvStatusPage .bbc-settings:hover { opacity: 1; border-color: var(--bbc-accent); }
-        #BbcLiveTvStatusPage .bbc-settings .material-icons { font-size: 18px; }
         #BbcLiveTvStatusPage .bbc-logo { width: 72px; height: 40px; border-radius: 6px; background: rgba(0,0,0,.35);
             display: flex; align-items: center; justify-content: center; overflow: hidden; }
         #BbcLiveTvStatusPage .bbc-logo img { width: 100%; height: 100%; object-fit: contain; }
@@ -202,6 +195,27 @@
         #BbcLiveTvStatusPage .bbc-runline { flex: 1 1 320px; }
         #BbcLiveTvStatusPage .bbc-runline b { font-weight: 600; }
         #BbcLiveTvStatusPage .bbc-stat.none { border-left-color: #888; }
+        #BbcLiveTvStatusPage fieldset.verticalSection { background: var(--bbc-card); border: 1px solid var(--bbc-line); border-radius: 10px;
+            padding: .6em 1.3em 1.1em; margin: 0 0 1.1em; }
+        #BbcLiveTvStatusPage fieldset.verticalSection legend { font-size: 1.1em; font-weight: 600; padding: 0 .4em; }
+        #BbcLiveTvStatusPage .bbc-save { position: sticky; bottom: 0; padding: .8em 0; z-index: 2;
+            background: linear-gradient(to top, rgba(16,16,16,.92) 70%, transparent); }
+        #BbcLiveTvStatusPage .bbc-save button { margin: 0; }
+        #BbcLiveTvStatusPage .bbc-radio { display: flex; gap: .7em; align-items: flex-start; margin: .7em 0 .2em 2.1em; cursor: pointer; }
+        #BbcLiveTvStatusPage .bbc-radio input { width: 1.15em; height: 1.15em; margin: .15em 0 0; accent-color: var(--bbc-accent); flex: none; }
+        #BbcLiveTvStatusPage .bbc-radio .fieldDescription { margin-top: .2em; }
+        #BbcLiveTvStatusPage .bbc-indent { margin-left: 2.1em; }
+        #BbcLiveTvStatusPage .bbc-off { opacity: .45; pointer-events: none; }
+        #BbcLiveTvStatusPage code.bbc-url { word-break: break-all; }
+        #BbcLiveTvStatusPage .bbc-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+        #BbcLiveTvStatusPage .bbc-numedit { display: flex; align-items: center; gap: .3em; }
+        #BbcLiveTvStatusPage .bbc-numedit input { width: 4.6em; box-sizing: border-box; padding: .35em .45em; font: inherit; font-size: .92em;
+            background: rgba(128,128,128,.15); color: inherit; border: 1px solid var(--bbc-line); border-radius: 4px; font-variant-numeric: tabular-nums; }
+        #BbcLiveTvStatusPage .bbc-numedit input:focus { outline: none; border-color: var(--bbc-accent); }
+        #BbcLiveTvStatusPage .bbc-numedit input.custom { border-color: var(--bbc-accent); color: #7fd3f0; }
+        #BbcLiveTvStatusPage .bbc-numedit input:disabled { opacity: .45; }
+        #BbcLiveTvStatusPage .bbc-numreset { background: none; border: 0; color: inherit; opacity: .7; cursor: pointer; font-size: 1.1em; padding: 0 .2em; }
+        #BbcLiveTvStatusPage .bbc-numreset:hover { opacity: 1; color: var(--bbc-accent); }
     </style>
     <div data-role="content">
         <div class="content-primary">
@@ -223,7 +237,7 @@
                 <button type="button" class="bbc-tab active" data-tab="status">Status</button>
                 <button type="button" class="bbc-tab" data-tab="channels">Channels</button>
                 <button type="button" class="bbc-tab" data-tab="log">Log</button>
-                <button type="button" id="btnSettings" class="bbc-settings"><span class="material-icons settings" aria-hidden="true"></span><span>Settings</span></button>
+                <button type="button" class="bbc-tab" data-tab="settings">Settings</button>
             </div>
 
             <!-- ============ Status ============ -->
@@ -319,6 +333,7 @@
                                 <tr class="bbc-head">
                                     <th data-sort="Enabled" title="Ticked channels are in Jellyfin's Live TV">&#10003;<span class="arrow"></span></th>
                                     <th style="cursor:default"></th>
+                                    <th data-sort="Number" class="bbc-numcol" title="The channel number shown in Jellyfin">No.<span class="arrow"></span></th>
                                     <th data-sort="Name">Channel<span class="arrow"></span></th>
                                     <th data-sort="Region">Region<span class="arrow"></span></th>
                                     <th data-sort="Group">Group<span class="arrow"></span></th>
@@ -328,6 +343,7 @@
                                 <tr class="bbc-filter">
                                     <th></th>
                                     <th></th>
+                                    <th class="bbc-numcol"></th>
                                     <th></th>
                                     <th><select id="fRegion"></select></th>
                                     <th><select id="fGroup"></select></th>
@@ -350,6 +366,64 @@
                     </div>
                 </div>
             </div>
+
+            <!-- ============ Settings ============ -->
+            <form id="settingsForm" class="bbc-panel" data-panel="settings">
+                <fieldset class="verticalSection">
+                    <legend>Channel numbers</legend>
+                    <label class="emby-checkbox-label"><input id="ShowChannelNumbers" type="checkbox" is="emby-checkbox" /><span>Show channel numbers</span></label>
+                    <div class="fieldDescription bbc-indent">Without numbers, Jellyfin shows just the channel names, in alphabetical order.</div>
+                    <div id="numberOptions">
+                        <label class="bbc-radio"><input type="radio" name="ChannelNumbering" value="Programme" />
+                            <span><span>Use programme channel numbers</span>
+                            <span class="fieldDescription" style="display:block">The BBC's own numbers, as on Freeview: BBC One 101, BBC Two 102, BBC Three 23, BBC Four 106, CBBC 203, CBeebies 204, BBC News 231, BBC Parliament 232, BBC Scotland 116, BBC ALBA 7 and S4C 104. The nations' BBC One and BBC Two share the national number on Freeview, so they get a sub-number, such as BBC One Scotland 101.1.</span></span></label>
+                        <label class="bbc-radio"><input type="radio" name="ChannelNumbering" value="Sequential" />
+                            <span><span>Sequential channel numbers</span>
+                            <span class="fieldDescription" style="display:block">Numbers the channels that are turned on 1, 2, 3 and so on, in alphabetical order.</span></span></label>
+                        <div class="inputContainer bbc-indent" style="margin-top:1em">
+                            <label class="inputLabel inputLabelUnfocused" for="ChannelNumberOffset">Offset</label>
+                            <input id="ChannelNumberOffset" is="emby-input" type="number" min="0" max="9000" step="1" />
+                            <div class="fieldDescription">Added to every number in the scheme above, for example 500 to put the BBC channels after another tuner's. 0 leaves the numbers as they are.</div>
+                        </div>
+                        <div class="fieldDescription bbc-indent">You can also give any channel its own number in the Channels tab. A number set there replaces the scheme's, and the offset isn't added to it.
+                        </div>
+                    </div>
+                </fieldset>
+                <fieldset class="verticalSection">
+                    <legend>Guide</legend>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="GuideHours">Guide hours</label>
+                        <input id="GuideHours" is="emby-input" type="number" min="0" max="240" step="1" />
+                        <div class="fieldDescription">How many hours ahead the guide shows. 0 loads everything iPlayer has, which is about 7 days (168 hours).</div>
+                    </div>
+                    <label class="emby-checkbox-label"><input id="EnableProgrammeImages" type="checkbox" is="emby-checkbox" /><span>Show programme images in the guide</span></label>
+                </fieldset>
+                <fieldset class="verticalSection">
+                    <legend>Streams</legend>
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="MaxBitrate">Stream quality</label>
+                        <select is="emby-select" id="MaxBitrate">
+                            <option value="0">Best available</option>
+                            <option value="6000000">Up to 6 Mbps (1080p/720p)</option>
+                            <option value="3000000">Up to 3 Mbps</option>
+                            <option value="1600000">Up to 1.6 Mbps</option>
+                            <option value="900000">Up to 0.9 Mbps</option>
+                        </select>
+                        <div class="fieldDescription">The highest quality stream Jellyfin pulls from the BBC. The BBC only streams live TV to the UK, so this server needs a UK internet connection.</div>
+                    </div>
+                </fieldset>
+                <fieldset class="verticalSection">
+                    <legend>Live TV setup</legend>
+                    <div class="fieldDescription">
+                        The plugin adds a tuner called <b>BBC iPlayer (plugin)</b> and an XMLTV guide under <b>Dashboard &gt; Live TV</b> by itself, so the channels can be
+                        recorded like any other tuner's. Turn channels on and off in the Channels tab. Saving here refreshes the guide.
+                        If the tuner or guide is ever missing, add them by hand:<br />
+                        M3U tuner: <code id="playlistUrl" class="bbc-url"></code><br />
+                        XMLTV guide: <code id="guideUrl" class="bbc-url"></code>
+                    </div>
+                </fieldset>
+                <div class="bbc-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
+            </form>
 
             <!-- ============ Log ============ -->
             <div class="bbc-panel" data-panel="log">
@@ -376,7 +450,48 @@
             var STATE_ORDER = ['working', 'untested', 'failing', 'off'];
 
             var channels = [], status = null, poll = null, refreshPoll = null;
-            var view = { sort: 'Name', dir: 1, page: 0, size: 25 };
+            var view = { sort: 'Name', dir: 1, page: 0, size: 25 }, numbersOn = false;
+            function numberCell(c) {
+                var td = make('td', 'bbc-num');
+                var box = make('div', 'bbc-numedit');
+                var input = make('input'); input.type = 'text'; input.inputMode = 'decimal'; input.maxLength = 9;
+                input.value = c.CustomNumber || c.SchemeNumber || '';
+                input.placeholder = c.SchemeNumber || '';
+                if (c.CustomNumber) { input.classList.add('custom'); }
+                input.disabled = !numbersOn || !c.Enabled;
+                input.title = !numbersOn ? 'Channel numbers are off. Turn them on in the Settings tab.'
+                    : !c.Enabled ? 'Turn the channel on to number it.'
+                    : c.CustomNumber ? 'Set by hand (the numbering scheme gives ' + (c.SchemeNumber || 'none') + '). Clear it to go back.'
+                    : 'From the numbering scheme. Type a number to set it by hand.';
+                function save() {
+                    var v = input.value.trim();
+                    if (v === (c.CustomNumber || c.SchemeNumber || '')) { return; }
+                    if (v === (c.SchemeNumber || '') && !c.CustomNumber) { return; }
+                    if (v && !/^\d{1,5}(\.\d{1,3})?$/.test(v)) {
+                        el('actionMessage').textContent = 'Channel numbers are a whole number, optionally with a sub-number, such as 101 or 101.1.';
+                        input.value = c.CustomNumber || c.SchemeNumber || '';
+                        return;
+                    }
+                    setNumber(c, v === c.SchemeNumber ? '' : v);
+                }
+                input.addEventListener('change', save);
+                input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { input.blur(); } });
+                box.appendChild(input);
+                if (c.CustomNumber && numbersOn && c.Enabled) {
+                    var reset = make('button', 'bbc-numreset', '↺'); reset.type = 'button';
+                    reset.title = 'Go back to the numbering scheme\'s number (' + (c.SchemeNumber || 'none') + ')';
+                    reset.addEventListener('click', function () { setNumber(c, ''); });
+                    box.appendChild(reset);
+                }
+                td.appendChild(box);
+                return td;
+            }
+            function setNumber(c, number) {
+                api('BbcLiveTv/Status/ChannelNumber', 'POST', { Id: c.Id, Number: number }).then(function (r) {
+                    el('actionMessage').textContent = c.Name + (number ? ' is now number ' + number : ' is back to the numbering scheme\'s number' + (r.Number ? ' (' + r.Number + ')' : '')) + '. Jellyfin is refreshing its guide to match.';
+                    refresh();
+                }, function () { el('actionMessage').textContent = 'Could not change ' + c.Name + '\'s number.'; refresh(); });
+            }
 
             function el(id) { return page.querySelector('#' + id); }
             function api(path, type, body) {
@@ -440,7 +555,6 @@
             [].forEach.call(page.querySelectorAll('.bbc-tab'), function (t) {
                 t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
             });
-            el('btnSettings').addEventListener('click', function () { Dashboard.navigate('configurationpage?name=BbcLiveTvSettings'); });
             el('streamChip').addEventListener('click', function () {
                 showTab('status');
                 el('streamsCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -667,8 +781,11 @@
                 });
                 var key = view.sort;
                 rows.sort(function (a, b) {
-                    var x = key === 'State' ? STATE_ORDER.indexOf(a.State) : key === 'Enabled' ? (a.Enabled ? 0 : 1) : (a[key] == null ? '' : a[key]);
-                    var y = key === 'State' ? STATE_ORDER.indexOf(b.State) : key === 'Enabled' ? (b.Enabled ? 0 : 1) : (b[key] == null ? '' : b[key]);
+                    function val(c) {
+                        return key === 'State' ? STATE_ORDER.indexOf(c.State) : key === 'Enabled' ? (c.Enabled ? 0 : 1)
+                            : key === 'Number' ? (c.CustomNumber || c.SchemeNumber ? parseFloat(c.CustomNumber || c.SchemeNumber) : 1e9) : (c[key] == null ? '' : c[key]);
+                    }
+                    var x = val(a), y = val(b);
                     var r = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
                     return (r || a.Name.localeCompare(b.Name, undefined, { sensitivity: 'base' })) * view.dir;
                 });
@@ -691,6 +808,7 @@
                     chk.addEventListener('change', function () { setChannels([c.Id], chk.checked); });
                     chkTd.appendChild(chk); tr.appendChild(chkTd);
                     var logoTd = document.createElement('td'); logoTd.appendChild(logoBox(c.Logo)); tr.appendChild(logoTd);
+                    tr.appendChild(numberCell(c));
                     var nameTd = document.createElement('td');
                     nameTd.appendChild(make('div', 'bbc-name', c.Name));
                     nameTd.appendChild(make('div', 'bbc-summary', c.Count ? 'Streamed ' + c.Count + ' time' + (c.Count === 1 ? '' : 's') + ', last ' + lastText(c.Last) : 'Not streamed yet'));
@@ -706,7 +824,7 @@
                 });
                 if (!rows.length) {
                     var tr = document.createElement('tr'), cell = make('td', null, channels.length ? 'No channels match the filters.' : 'Loading...');
-                    cell.colSpan = 7; tr.appendChild(cell); body.appendChild(tr);
+                    cell.colSpan = 8; tr.appendChild(cell); body.appendChild(tr);
                 }
                 el('pageInfo').textContent = rows.length ? ((from + 1) + '-' + Math.min(from + view.size, rows.length) + ' of ' + rows.length +
                     (rows.length !== channels.length ? ' (filtered from ' + channels.length + ')' : '')) : '0 channels';
@@ -818,8 +936,10 @@
                 });
                 renderStreams(r);
                 renderUpcoming(r.Upcoming);
-                var sig = JSON.stringify(r.Channels);
-                if (sig !== render.sig) {
+                var sig = JSON.stringify(r.Channels) + '|' + r.ShowChannelNumbers;
+                var editing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#channelRows');
+                if (sig !== render.sig && !editing) {
+                    numbersOn = !!r.ShowChannelNumbers;
                     render.sig = sig;
                     channels = r.Channels || [];
                     rebuildFilterOptions();
@@ -898,7 +1018,46 @@
             });
             buildKindFilters();
 
+            // ---------- settings ----------
+            var pluginId = 'fbc49284-c2ba-4dac-856c-6934c7dcf709';
+            function syncNumberOptions() { el('numberOptions').classList.toggle('bbc-off', !el('ShowChannelNumbers').checked); }
+            el('ShowChannelNumbers').addEventListener('change', syncNumberOptions);
+            function loadSettings() {
+                return ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    el('ShowChannelNumbers').checked = !!c.ShowChannelNumbers;
+                    var scheme = c.ChannelNumbering === 'Sequential' ? 'Sequential' : 'Programme';
+                    [].forEach.call(page.querySelectorAll('input[name=ChannelNumbering]'), function (r) { r.checked = r.value === scheme; });
+                    el('ChannelNumberOffset').value = c.ChannelNumberOffset || 0;
+                    el('GuideHours').value = c.GuideHours;
+                    el('EnableProgrammeImages').checked = !!c.EnableProgrammeImages;
+                    el('MaxBitrate').value = String(c.MaxBitrate || 0);
+                    var base = ApiClient.serverAddress() + '/BbcLiveTv';
+                    el('playlistUrl').textContent = base + '/playlist.m3u?key=' + c.ApiKey;
+                    el('guideUrl').textContent = base + '/guide.xml?key=' + c.ApiKey;
+                    syncNumberOptions();
+                });
+            }
+            el('settingsForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    c.ShowChannelNumbers = el('ShowChannelNumbers').checked;
+                    var picked = page.querySelector('input[name=ChannelNumbering]:checked');
+                    c.ChannelNumbering = picked ? picked.value : 'Programme';
+                    c.ChannelNumberOffset = Math.max(0, parseInt(el('ChannelNumberOffset').value, 10) || 0);
+                    c.GuideHours = Math.max(0, parseInt(el('GuideHours').value, 10) || 0);
+                    c.EnableProgrammeImages = el('EnableProgrammeImages').checked;
+                    c.MaxBitrate = parseInt(el('MaxBitrate').value, 10) || 0;
+                    return ApiClient.updatePluginConfiguration(pluginId, c);
+                }).then(function (result) {
+                    Dashboard.processPluginConfigurationUpdateResult(result);
+                    setTimeout(refresh, 1500);
+                }, function () { Dashboard.hideLoadingMsg(); });
+                return false;
+            });
+
             page.addEventListener('pageshow', function () {
+                loadSettings();
                 var tab = 'status';
                 try { tab = sessionStorage.getItem('bbcTab') || 'status'; } catch (e) { }
                 showTab(tab);

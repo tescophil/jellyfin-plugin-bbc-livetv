@@ -6,17 +6,18 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 
 ## Features
 
-- **The BBC's live channels in Jellyfin Live TV:** BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C. You can also add BBC One Scotland, Wales and Northern Ireland and BBC Two Wales and Northern Ireland.
+- **The BBC's live channels in Jellyfin Live TV:** BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C, plus BBC One Scotland, Wales and Northern Ireland and BBC Two Wales and Northern Ireland. All of them are on by default, and you can turn any of them off in the Channels tab.
 - **The iPlayer programme guide** with titles, episode titles, synopses, categories, programme images, series and episode numbers, and repeat flags. It covers 28 hours by default, and you can change that.
 - **Recording with Jellyfin's own DVR**, either one-off or as a series. The channels come from an ordinary M3U tuner and XMLTV guide.
 - **No setup.** The plugin adds its tuner and guide to Live TV by itself, keeps them up to date, and refreshes the guide when its settings change.
+- **Channel numbers:** optional. Use the BBC's own Freeview numbers or number the channels 1, 2, 3 in alphabetical order, add an offset, or give any channel its own number.
 - **Channel logos** sized to sit in proportion with other channels, both in the guide and on channel cards.
 - **A status page in the dashboard menu** shows who's watching what, with CPU use and data rate, plus recordings now and coming up, channel history and health, and an activity log.
 - **Builds for Jellyfin 10.11 and 12**, installed from this repository's plugin catalogue.
 
 ## Status page
 
-**BBC iPlayer Live TV** appears in the dashboard's menu, under Plugins. It refreshes every few seconds and has three tabs.
+**BBC iPlayer Live TV** appears in the dashboard's menu, under Plugins. It refreshes every few seconds and has four tabs: Status, Channels, Log and Settings.
 
 ### Status
 
@@ -33,7 +34,7 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 
 - **Counts** of channels by status: working, not streamed yet, failing and turned off. Click a count to filter the list.
 - **Last guide refresh:** when Jellyfin last fetched the guide, with how many channels, programmes and hours it held. The **Refresh Guide** button fetches it again and shows the progress of Jellyfin's Refresh Guide task.
-- **Channel list:** tick or untick a channel to add it to or remove it from Live TV. The list shows each channel's region, group and status, and the last problem it had, such as a stream that the BBC refused. You can sort, filter and search it, and turn every channel shown on or off at once.
+- **Channel list:** tick or untick a channel to add it to or remove it from Live TV. When channel numbers are on, each channel's number can be edited in the list. Type a number to set it by hand, or click ↺ to go back to the numbering scheme's number. The list shows each channel's region, group and status, and the last problem it had, such as a stream that the BBC refused. You can sort, filter and search it, and turn every channel shown on or off at once.
 
 ### Log
 
@@ -47,22 +48,24 @@ The plugin serves three things from Jellyfin itself, protected by a key it makes
 - `/BbcLiveTv/guide.xml`: the programme guide in XMLTV, read from iPlayer's schedules (`ibl.api.bbc.co.uk/ibl/v1/channels/<id>/schedule/<date>`).
 - `/BbcLiveTv/stream/<channel>.m3u8`: a channel's stream. The plugin asks the BBC's media selector (`open.live.bbc.co.uk/mediaselector/6/.../mediaset/iptv-all/vpid/<vpid>/format/json`) for the channel's HLS streams. It takes the first CDN that answers, picks the best variant (or the best under the quality cap), and hands Jellyfin a playlist that points straight at the BBC.
 
-On start-up the plugin adds a tuner called **BBC iPlayer (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Saving the settings, or turning a channel on or off, refreshes the guide. The settings page shows both URLs in case you ever want to add them by hand.
+On start-up the plugin adds a tuner called **BBC iPlayer (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Saving the settings, or turning a channel on or off, refreshes the guide. The Settings tab shows both URLs in case you ever want to add them by hand.
 
 Jellyfin plays and records the channels like any other tuner channel. The status page reads Jellyfin's sessions and DVR timers to see who's watching and what's recording. It finds the CPU use of each channel from the ffmpeg processes that are reading that channel's stream address.
 
 ## Settings
 
-Open **Settings** from the button on the right of the status page's tabs:
+The **Settings** tab of the status page has:
 
-- Turn channels on or off.
-- Add the nations' own BBC One and BBC Two.
-- Show or hide channel numbers (hidden by default).
-- Set how many hours of guide data to load (default 28).
-- Cap the stream quality.
-- Turn programme images in the guide on or off.
+- **Channel numbers:** **Show channel numbers** is off by default, and without numbers Jellyfin lists the channels alphabetically. When it's on, choose one of two schemes:
+  - **Use programme channel numbers:** the BBC's own Freeview numbers, using the HD number where there is one. These are BBC One 101, BBC Two 102, BBC Three 23, BBC Four 106, CBBC 203, CBeebies 204, BBC News 231, BBC Parliament 232, BBC Scotland 116, BBC ALBA 7 and S4C 104. The nations' BBC One and BBC Two share the national number on Freeview, so here they get a sub-number: BBC One Scotland 101.1, Wales 101.2 and Northern Ireland 101.3, and BBC Two Wales 102.2 and Northern Ireland 102.3.
+  - **Sequential channel numbers:** numbers the channels that are turned on 1, 2, 3 and so on, in alphabetical order.
 
-**Guide hours** sets how far ahead the guide goes: 28 hours by default. Set it to 0 to follow Jellyfin's own **Dashboard > Live TV > Guide data days** instead. Jellyfin's setting still applies as an upper limit, and iPlayer publishes about a week ahead.
+  **Offset** is added to every number in the chosen scheme. For example, 500 puts the BBC channels after another tuner's. A number set by hand in the Channels tab replaces the scheme's number, and the offset isn't added to it.
+- **Guide:** how many hours ahead the guide goes, 28 by default. Set it to 0 to load everything iPlayer has, which is about a week. Jellyfin's own **Dashboard > Live TV > Guide data days** setting still applies as an upper limit. You can also turn programme images in the guide on or off here.
+- **Streams:** caps the stream quality.
+- **Live TV setup:** the tuner and guide URLs, in case you ever need to add them by hand.
+
+Turn channels on and off in the Channels tab. Saving settings, turning a channel on or off, or changing a channel's number refreshes Jellyfin's guide.
 
 ## Install
 
