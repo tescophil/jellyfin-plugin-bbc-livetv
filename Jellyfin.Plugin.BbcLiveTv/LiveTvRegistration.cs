@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Data.Events;
 using Jellyfin.Plugin.BbcLiveTv.Configuration;
 using Jellyfin.Plugin.BbcLiveTv.Status;
 using MediaBrowser.Common.Configuration;
@@ -42,6 +43,8 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private CancellationTokenRegistration _startedRegistration;
     private bool _ready;
     private GuideSettings? _applied;
+    private bool _refreshQueuedByUs;
+    private bool _refreshRunningByUs;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LiveTvRegistration"/> class.
@@ -87,6 +90,8 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             plugin.ConfigurationChanged += OnConfigurationChanged;
         }
 
+        _taskManager.TaskExecuting += OnTaskExecuting;
+        _taskManager.TaskCompleted += OnTaskCompleted;
         return Task.CompletedTask;
     }
 
@@ -98,6 +103,8 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             plugin.ConfigurationChanged -= OnConfigurationChanged;
         }
 
+        _taskManager.TaskExecuting -= OnTaskExecuting;
+        _taskManager.TaskCompleted -= OnTaskCompleted;
         return Task.CompletedTask;
     }
 
@@ -303,10 +310,10 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// Gets Jellyfin's Refresh Guide task's progress.
     /// </summary>
     /// <returns>Whether it's running, and how far it has got (percent).</returns>
-    public (bool Running, double? Progress) GuideRefreshState()
+    public (bool Running, double? Progress, bool ByPlugin) GuideRefreshState()
     {
         var task = FindRefreshGuideTask();
-        return task is null ? (false, null) : (task.State != TaskState.Idle, task.CurrentProgress);
+        return task is null ? (false, null, false) : (task.State != TaskState.Idle, task.CurrentProgress, _refreshRunningByUs || _refreshQueuedByUs);
     }
 
     /// <summary>
@@ -351,7 +358,36 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         var task = FindRefreshGuideTask();
         if (task is not null)
         {
+            _refreshQueuedByUs = true;
             _taskManager.QueueScheduledTask(task.ScheduledTask, new TaskOptions());
+        }
+    }
+
+    private static bool IsRefreshGuide(IScheduledTaskWorker? worker)
+        => worker is not null && string.Equals(worker.ScheduledTask.Key, "RefreshGuide", StringComparison.Ordinal);
+
+    // Jellyfin has one Refresh Guide task for every tuner and guide, so other plugins and Jellyfin's own schedule
+    // run it too. Log who started it, so a refresh the plugin didn't ask for is easy to tell apart.
+    private void OnTaskExecuting(object? sender, GenericEventArgs<IScheduledTaskWorker> e)
+    {
+        if (!IsRefreshGuide(e.Argument))
+        {
+            return;
+        }
+
+        _refreshRunningByUs = _refreshQueuedByUs;
+        _refreshQueuedByUs = false;
+        if (!_refreshRunningByUs)
+        {
+            Activity.Add(ActivityKind.Info, "Jellyfin's Refresh Guide task started, but not by this plugin (another Live TV plugin, Jellyfin's schedule or the dashboard). It reads the channel list again but may use Jellyfin's cached copy of the guide.");
+        }
+    }
+
+    private void OnTaskCompleted(object? sender, TaskCompletionEventArgs e)
+    {
+        if (IsRefreshGuide(e.Task))
+        {
+            _refreshRunningByUs = false;
         }
     }
 }

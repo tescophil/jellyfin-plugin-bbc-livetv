@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.13.1.0",
+        "changelog": "The Log tab now says when Jellyfin's Refresh Guide task was started by something other than this plugin, and the Channels tab labels such a refresh, so it can't be mistaken for an automatic refresh by the plugin.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.13.1.0_jellyfin-12.zip",
+        "checksum": "fce425b130b84198d22320b2d797cbc8",
+        "timestamp": "2026-12-16T09:30:58Z"
+      },
+      {
+        "version": "1.13.0.0",
+        "changelog": "The Log tab now says when Jellyfin's Refresh Guide task was started by something other than this plugin, and the Channels tab labels such a refresh, so it can't be mistaken for an automatic refresh by the plugin.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.13.0.0_jellyfin-10.11.zip",
+        "checksum": "b8da151199f2e62b448ad621e560e437",
+        "timestamp": "2026-12-16T09:30:58Z"
+      },
+      {
         "version": "1.12.1.0",
         "changelog": "Saving settings no longer refreshes the guide: changes to channel numbers, guide hours and programme images are listed as pending changes in the Channels tab until you click Refresh Channels (renamed from Refresh Guide).",
         "targetAbi": "12.0.0.0",

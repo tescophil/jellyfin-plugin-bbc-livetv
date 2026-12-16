@@ -231,7 +231,7 @@ public class StatusController : ControllerBase
             })
             .ToList();
 
-        var (refreshing, progress) = _registration.GuideRefreshState();
+        var (refreshing, progress, byPlugin) = _registration.GuideRefreshState();
         var streamsCpu = cpu?.Values.Sum();
         return Ok(new
         {
@@ -251,6 +251,7 @@ public class StatusController : ControllerBase
             PendingChanges = config.PendingChannelChanges ?? [],
             GuideRefreshing = refreshing,
             GuideProgress = progress,
+            GuideRefreshByPlugin = byPlugin,
         });
     }
 

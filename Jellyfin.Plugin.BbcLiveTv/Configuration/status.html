@@ -923,7 +923,7 @@
                 if (r.GuideRefreshing) {
                     el('progressBox').style.display = '';
                     el('progressFill').style.width = p + '%';
-                    el('progressText').textContent = "Jellyfin's Refresh Guide task - " + p + '%';
+                    el('progressText').textContent = (r.GuideRefreshByPlugin ? 'Refreshing channels' : "Jellyfin's Refresh Guide task is running, started outside this plugin (another Live TV plugin, Jellyfin's schedule or the dashboard)") + ' - ' + p + '%';
                     el('btnRefresh').disabled = true;
                     if (!refreshPoll) { refreshPoll = setInterval(refresh, 2000); }
                 } else {
