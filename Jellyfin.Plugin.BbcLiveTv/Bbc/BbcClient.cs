@@ -157,21 +157,6 @@ public sealed partial class BbcClient
     }
 
     /// <summary>
-    /// Fetches one of the BBC's media playlists.
-    /// </summary>
-    /// <param name="url">The playlist's URL.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The playlist, and the URL it came from after any redirects.</returns>
-    public async Task<(string Playlist, Uri Uri)> GetMediaPlaylistAsync(string url, CancellationToken cancellationToken)
-    {
-        using var client = CreateClient();
-        using var response = await client.GetAsync(new Uri(url), cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
-        var playlist = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        return (playlist, response.RequestMessage?.RequestUri ?? new Uri(url));
-    }
-
-    /// <summary>
     /// Turns the BBC's master playlist into the one Jellyfin plays: only the chosen variant if one can be chosen
     /// safely, otherwise the whole playlist. Either way every URL in it is made absolute.
     /// </summary>
