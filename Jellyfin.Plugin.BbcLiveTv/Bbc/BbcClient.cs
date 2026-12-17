@@ -157,6 +157,43 @@ public sealed partial class BbcClient
     }
 
     /// <summary>
+    /// Gets the HLS playlist URL to repackage for a channel: the chosen variant (the best at or under
+    /// <paramref name="maxBitrate"/>) from the first CDN that answers.
+    /// </summary>
+    /// <param name="channel">The channel.</param>
+    /// <param name="maxBitrate">The highest bitrate to use, or 0 for the best offered.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The URL of the chosen variant, or of a master playlist if no variant could be chosen.</returns>
+    public async Task<string> GetStreamUrlAsync(BbcChannel channel, int maxBitrate, CancellationToken cancellationToken)
+    {
+        var masters = await ResolveStreamsAsync(channel, cancellationToken).ConfigureAwait(false);
+        using var client = CreateClient();
+
+        foreach (var master in masters)
+        {
+            try
+            {
+                using var response = await client.GetAsync(new Uri(master), cancellationToken).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                {
+                    _logger.LogDebug("BBC Live TV: {Url} answered {Status}", master, response.StatusCode);
+                    continue;
+                }
+
+                var playlist = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                return PickVariant(response.RequestMessage?.RequestUri ?? new Uri(master), playlist, maxBitrate);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogDebug(ex, "BBC Live TV: {Url} failed", master);
+            }
+        }
+
+        _streamCache.TryRemove(channel.Id, out _);
+        return masters[0];
+    }
+
+    /// <summary>
     /// Turns the BBC's master playlist into the one Jellyfin plays: only the chosen variant if one can be chosen
     /// safely, otherwise the whole playlist. Either way every URL in it is made absolute.
     /// </summary>

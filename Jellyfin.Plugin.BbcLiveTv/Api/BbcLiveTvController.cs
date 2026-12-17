@@ -25,6 +25,7 @@ public class BbcLiveTvController : ControllerBase
 {
     private readonly BbcClient _bbc;
     private readonly StreamStats _stats;
+    private readonly StreamRepackager _repackager;
     private readonly ILogger<BbcLiveTvController> _logger;
 
     /// <summary>
@@ -32,11 +33,13 @@ public class BbcLiveTvController : ControllerBase
     /// </summary>
     /// <param name="bbc">The BBC client.</param>
     /// <param name="stats">The stream stats.</param>
+    /// <param name="repackager">The stream repackager.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{BbcLiveTvController}"/> interface.</param>
-    public BbcLiveTvController(BbcClient bbc, StreamStats stats, ILogger<BbcLiveTvController> logger)
+    public BbcLiveTvController(BbcClient bbc, StreamStats stats, StreamRepackager repackager, ILogger<BbcLiveTvController> logger)
     {
         _bbc = bbc;
         _stats = stats;
+        _repackager = repackager;
         _logger = logger;
     }
 
@@ -113,6 +116,11 @@ public class BbcLiveTvController : ControllerBase
             return NotFound();
         }
 
+        if (config.RepackageStreams && _repackager.Available)
+        {
+            return await RepackageAsync(channel, config.MaxBitrate, cancellationToken).ConfigureAwait(false);
+        }
+
         try
         {
             var (playlist, fallbackUrl) = await _bbc.GetStreamPlaylistAsync(channel, config.MaxBitrate, cancellationToken).ConfigureAwait(false);
@@ -137,6 +145,40 @@ public class BbcLiveTvController : ControllerBase
             Activity.Add(ActivityKind.Error, "Couldn't open the stream: " + ex.Message, channel.Name);
             return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
         }
+    }
+
+    private async Task<ActionResult> RepackageAsync(BbcChannel channel, int maxBitrate, CancellationToken cancellationToken)
+    {
+        string url;
+        try
+        {
+            url = await _bbc.GetStreamUrlAsync(channel, maxBitrate, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "BBC Live TV: couldn't open {Channel}", channel.Name);
+            _stats.Record(channel.Id, ex.Message);
+            Activity.Add(ActivityKind.Error, "Couldn't open the stream: " + ex.Message, channel.Name);
+            return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
+        }
+
+        if (_stats.Record(channel.Id, null))
+        {
+            _logger.LogInformation("BBC Live TV: opening {Channel}", channel.Name);
+            Activity.Add(ActivityKind.Stream, "Opened the stream", channel.Name);
+        }
+
+        Response.StatusCode = StatusCodes.Status200OK;
+        Response.ContentType = "video/mp2t";
+        Response.Headers.CacheControl = "no-store";
+        await Response.StartAsync(cancellationToken).ConfigureAwait(false);
+        var errors = await _repackager.RunAsync(url, Response.Body, channel.Name, HttpContext.RequestAborted).ConfigureAwait(false);
+        if (errors.Length > 0)
+        {
+            Activity.Add(ActivityKind.Warning, "The stream stopped: " + errors, channel.Name);
+        }
+
+        return new EmptyResult();
     }
 
     private static bool IsKeyValid(PluginConfiguration config, string? key)

@@ -421,6 +421,8 @@
                         </select>
                         <div class="fieldDescription">The highest quality stream Jellyfin pulls from the BBC. The BBC only streams live TV to the UK, so this server needs a UK internet connection.</div>
                     </div>
+                    <label class="emby-checkbox-label"><input id="RepackageStreams" type="checkbox" is="emby-checkbox" /><span>Repackage streams</span></label>
+                    <div class="fieldDescription">Hands Jellyfin each channel as one continuous stream, copied from the BBC's by Jellyfin's ffmpeg (no re-encoding), like the Pluto TV plugin does. This stops some TVs, such as LG webOS, pausing just after a channel starts. Turn it off to give Jellyfin the BBC's stream playlist directly. Applies the next time a channel starts.</div>
                 </fieldset>
                 <fieldset class="verticalSection">
                     <legend>Live TV setup</legend>
@@ -1052,6 +1054,7 @@
                     el('GuideHours').value = c.GuideHours;
                     el('EnableProgrammeImages').checked = !!c.EnableProgrammeImages;
                     el('MaxBitrate').value = String(c.MaxBitrate || 0);
+                    el('RepackageStreams').checked = c.RepackageStreams !== false;
                     var base = ApiClient.serverAddress() + '/BbcLiveTv';
                     el('playlistUrl').textContent = base + '/playlist.m3u?key=' + c.ApiKey;
                     el('guideUrl').textContent = base + '/guide.xml?key=' + c.ApiKey;
@@ -1069,6 +1072,7 @@
                     c.GuideHours = Math.max(0, parseInt(el('GuideHours').value, 10) || 0);
                     c.EnableProgrammeImages = el('EnableProgrammeImages').checked;
                     c.MaxBitrate = parseInt(el('MaxBitrate').value, 10) || 0;
+                    c.RepackageStreams = el('RepackageStreams').checked;
                     return ApiClient.updatePluginConfiguration(pluginId, c);
                 }).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);
