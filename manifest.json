@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.18.1.0",
+        "changelog": "Repackaged channels get .ts addresses, so Jellyfin hands the stream straight to the player as it does Pluto TV's, instead of converting it to its own HLS that LG webOS TVs pause on. Needs Refresh Channels once; Jellyfin sees the channels as new, so favourites and recording timers for them are lost. The tuner's Allow stream sharing is turned on",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.18.1.0_jellyfin-12.zip",
+        "checksum": "c58309d4c504b995518c7b943ecabf21",
+        "timestamp": "2026-12-17T14:41:48Z"
+      },
+      {
+        "version": "1.18.0.0",
+        "changelog": "Repackaged channels get .ts addresses, so Jellyfin hands the stream straight to the player as it does Pluto TV's, instead of converting it to its own HLS that LG webOS TVs pause on. Needs Refresh Channels once; Jellyfin sees the channels as new, so favourites and recording timers for them are lost. The tuner's Allow stream sharing is turned on",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.18.0.0_jellyfin-10.11.zip",
+        "checksum": "924c58c264420c527cec3bf86d5b5ce6",
+        "timestamp": "2026-12-17T14:41:48Z"
+      },
+      {
         "version": "1.17.1.0",
         "changelog": "Streams reach Jellyfin as one continuous stream, copied from the BBC's by Jellyfin's ffmpeg like the Pluto TV plugin does (Settings > Streams > Repackage streams, on by default), so LG webOS TVs no longer pause just after a channel starts. The plugin's tuner also keeps Ignore DTS off",
         "targetAbi": "12.0.0.0",

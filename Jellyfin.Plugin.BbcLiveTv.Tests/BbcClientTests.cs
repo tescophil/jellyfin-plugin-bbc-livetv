@@ -110,7 +110,8 @@ public class BbcClientTests
         Assert.StartsWith("#EXTM3U\n#EXTINF:-1 tvg-id=\"bbc-one\" tvg-name=\"BBC One\" tvg-logo=\"https://raw.githubusercontent.com/", m3u, StringComparison.Ordinal);
         Assert.Contains("tvg-chno=\"101\"", Feeds.BuildM3u(new Configuration.PluginConfiguration { ApiKey = "k", ShowChannelNumbers = true }, "http://x"), StringComparison.Ordinal);
         Assert.DoesNotContain("tvg-chno", m3u, StringComparison.Ordinal);
-        Assert.Contains("\nhttp://localhost:8096/BbcLiveTv/stream/bbc-one.m3u8?key=k\n", m3u, StringComparison.Ordinal);
+        Assert.Contains("\nhttp://localhost:8096/BbcLiveTv/live/bbc-one.ts?key=k\n", m3u, StringComparison.Ordinal);
+        Assert.Contains("\nhttp://localhost:8096/BbcLiveTv/stream/bbc-one.m3u8?key=k\n", Feeds.BuildM3u(new Configuration.PluginConfiguration { ApiKey = "k", RepackageStreams = false }, "http://localhost:8096/BbcLiveTv"), StringComparison.Ordinal);
         Assert.DoesNotContain("tvg-id=\"bbc-two\"", m3u, StringComparison.Ordinal);
         Assert.Contains("bbc-one-wales", m3u, StringComparison.Ordinal);
     }

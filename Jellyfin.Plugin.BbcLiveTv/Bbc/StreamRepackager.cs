@@ -43,14 +43,16 @@ public sealed class StreamRepackager
     /// Builds ffmpeg's arguments.
     /// </summary>
     /// <param name="url">The BBC's HLS playlist.</param>
+    /// <param name="channelId">The channel's id, put in ffmpeg's command line for the status page's CPU figures.</param>
     /// <returns>The arguments.</returns>
-    public static IReadOnlyList<string> BuildArguments(string url) =>
+    public static IReadOnlyList<string> BuildArguments(string url, string channelId) =>
     [
         "-hide_banner", "-nostats", "-loglevel", "warning",
         "-user_agent", BbcClient.UserAgent,
         "-i", url,
         "-map", "0:v:0", "-map", "0:a:0?",
         "-c", "copy",
+        "-metadata", $"comment=/BbcLiveTv/live/{channelId}.ts",
         "-f", "mpegts", "-mpegts_flags", "+resend_headers",
         "pipe:1",
     ];
@@ -60,10 +62,11 @@ public sealed class StreamRepackager
     /// </summary>
     /// <param name="url">The BBC's HLS playlist.</param>
     /// <param name="output">Where the MPEG-TS stream goes.</param>
+    /// <param name="channelId">The channel's id.</param>
     /// <param name="label">The channel's name, for the log.</param>
     /// <param name="cancellationToken">Cancelled when the viewer stops watching.</param>
     /// <returns>ffmpeg's last error lines, or an empty string.</returns>
-    public async Task<string> RunAsync(string url, Stream output, string label, CancellationToken cancellationToken)
+    public async Task<string> RunAsync(string url, Stream output, string channelId, string label, CancellationToken cancellationToken)
     {
         var psi = new ProcessStartInfo
         {
@@ -74,7 +77,7 @@ public sealed class StreamRepackager
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        foreach (var arg in BuildArguments(url))
+        foreach (var arg in BuildArguments(url, channelId))
         {
             psi.ArgumentList.Add(arg);
         }

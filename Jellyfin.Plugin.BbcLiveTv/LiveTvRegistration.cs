@@ -29,6 +29,8 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// </summary>
     public const string TunerName = "BBC iPlayer (plugin)";
 
+    private const string DirectStreamChange = "Channels play as plain video streams that TVs can play directly (new channel addresses)";
+
     private const string PathMarker = "/BbcLiveTv/";
 
     private readonly ITunerHostManager _tunerHostManager;
@@ -190,8 +192,16 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             // Jellyfin turns "Ignore DTS" on for a new tuner, which makes its ffmpeg rebuild the BBC's timestamps
             // (-fflags +igndts+genpts). Some players, such as LG webOS TVs, then pause just after a stream starts.
             // The BBC's timestamps are clean, so keep it off, and keep "Read input at native frame rate" off too.
-            if (tuner.IgnoreDts || tuner.ReadAtNativeFramerate)
+            // Repackaged streams are plain MPEG-TS, which Jellyfin can share between viewers and buffer, as it does
+            // the Pluto TV plugin's (Jellyfin's default for a new tuner)
+            if (tuner.IgnoreDts || tuner.ReadAtNativeFramerate || (config.RepackageStreams && !tuner.AllowStreamSharing))
             {
+                if (config.RepackageStreams && !tuner.AllowStreamSharing)
+                {
+                    tuner.AllowStreamSharing = true;
+                    Activity.Add(ActivityKind.Setup, $"Turned on \"Allow stream sharing\" on the tuner \"{TunerName}\"");
+                }
+
                 tuner.IgnoreDts = false;
                 tuner.ReadAtNativeFramerate = false;
                 tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
@@ -240,6 +250,16 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             if (!string.Equals(config.LastVersion, version, StringComparison.Ordinal))
             {
                 Activity.Add(ActivityKind.Setup, $"Updated to version {version}");
+
+                // From 1.18 repackaged channels have .ts addresses, which Jellyfin only picks up on the next refresh
+                if (config.RepackageStreams
+                    && Version.TryParse(config.LastVersion, out var last)
+                    && last < new Version(1, 18)
+                    && !(config.PendingChannelChanges ?? []).Contains(DirectStreamChange, StringComparer.Ordinal))
+                {
+                    config.PendingChannelChanges = [.. config.PendingChannelChanges ?? [], DirectStreamChange];
+                }
+
                 config.LastVersion = version;
                 plugin.SaveConfiguration();
             }
