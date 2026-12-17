@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.17.1.0",
+        "changelog": "Turns off Jellyfin's Ignore DTS (and native frame rate reading) on the plugin's tuner, as the Pluto TV plugin does: it made some players, such as LG webOS TVs, pause just after a channel starts",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.17.1.0_jellyfin-12.zip",
+        "checksum": "c8f30888b9f1f44991e67e08143a9865",
+        "timestamp": "2026-12-17T14:13:11Z"
+      },
+      {
+        "version": "1.17.0.0",
+        "changelog": "Turns off Jellyfin's Ignore DTS (and native frame rate reading) on the plugin's tuner, as the Pluto TV plugin does: it made some players, such as LG webOS TVs, pause just after a channel starts",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.17.0.0_jellyfin-10.11.zip",
+        "checksum": "c96a8e34df0bdc4637bc8d23dcb315ef",
+        "timestamp": "2026-12-17T14:13:11Z"
+      },
+      {
         "version": "1.16.1.0",
         "changelog": "Removes the start buffer added in 1.15: it made streams freeze and drop out. Streams start exactly as in 1.14",
         "targetAbi": "12.0.0.0",

@@ -187,6 +187,18 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 Activity.Add(ActivityKind.Setup, $"Set the M3U tuner \"{TunerName}\" in Live TV to {baseUrl}/playlist.m3u");
             }
 
+            // Jellyfin turns "Ignore DTS" on for a new tuner, which makes its ffmpeg rebuild the BBC's timestamps
+            // (-fflags +igndts+genpts). Some players, such as LG webOS TVs, then pause just after a stream starts.
+            // The BBC's timestamps are clean, so keep it off, and keep "Read input at native frame rate" off too.
+            if (tuner.IgnoreDts || tuner.ReadAtNativeFramerate)
+            {
+                tuner.IgnoreDts = false;
+                tuner.ReadAtNativeFramerate = false;
+                tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
+                _logger.LogInformation("BBC Live TV: turned off Ignore DTS and native frame rate reading on the tuner");
+                Activity.Add(ActivityKind.Setup, $"Turned off \"Ignore DTS\" and \"Read input at native frame rate\" on the tuner \"{TunerName}\"");
+            }
+
             if (!string.Equals(config.TunerHostId, tuner.Id, StringComparison.Ordinal))
             {
                 config.TunerHostId = tuner.Id;
