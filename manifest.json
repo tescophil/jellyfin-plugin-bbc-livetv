@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.16.1.0",
+        "changelog": "Removes the start buffer added in 1.15: it made streams freeze and drop out. Streams start exactly as in 1.14",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.16.1.0_jellyfin-12.zip",
+        "checksum": "51ba613e31c3a323527c394f8e2d80e5",
+        "timestamp": "2026-12-17T14:05:37Z"
+      },
+      {
+        "version": "1.16.0.0",
+        "changelog": "Removes the start buffer added in 1.15: it made streams freeze and drop out. Streams start exactly as in 1.14",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.16.0.0_jellyfin-10.11.zip",
+        "checksum": "3f957e61ae7c057b658b26cbcc648517",
+        "timestamp": "2026-12-17T14:05:37Z"
+      },
+      {
         "version": "1.15.1.0",
         "changelog": "Channels start with a buffer (Settings > Streams > Start buffer, 15 seconds by default), so playback no longer pauses a few seconds after switching channel",
         "targetAbi": "12.0.0.0",
