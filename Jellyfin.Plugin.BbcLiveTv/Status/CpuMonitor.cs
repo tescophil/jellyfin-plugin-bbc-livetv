@@ -154,6 +154,6 @@ public static partial class CpuMonitor
             },
             started);
 
-    [GeneratedRegex(@"/BbcLiveTv/stream/([A-Za-z0-9-]+)\.m3u8", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"/BbcLiveTv/(?:stream|live)/([A-Za-z0-9-]+)\.(?:m3u8|ts)", RegexOptions.CultureInvariant)]
     private static partial Regex StreamUrl();
 }

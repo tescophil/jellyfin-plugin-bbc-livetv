@@ -147,6 +147,35 @@ public class BbcLiveTvController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Gets a channel as one continuous MPEG-TS stream, repackaged from the BBC's HLS by Jellyfin's ffmpeg.
+    /// </summary>
+    /// <param name="channelId">The channel's id.</param>
+    /// <param name="key">The plugin's key.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The stream.</returns>
+    [HttpGet("live/{channelId}.ts")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status502BadGateway)]
+    public async Task<ActionResult> GetLiveStream([FromRoute] string channelId, [FromQuery] string? key, CancellationToken cancellationToken)
+    {
+        var config = Config;
+        var channel = BbcChannel.Find(channelId);
+        if (!IsKeyValid(config, key) || channel is null)
+        {
+            return NotFound();
+        }
+
+        if (!_repackager.Available)
+        {
+            _logger.LogWarning("BBC Live TV: Jellyfin's ffmpeg wasn't found, so {Channel} can't be repackaged", channel.Name);
+            return Redirect($"{Request.PathBase}/BbcLiveTv/stream/{channel.Id}.m3u8?key={key}");
+        }
+
+        return await RepackageAsync(channel, config.MaxBitrate, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<ActionResult> RepackageAsync(BbcChannel channel, int maxBitrate, CancellationToken cancellationToken)
     {
         string url;
@@ -172,7 +201,7 @@ public class BbcLiveTvController : ControllerBase
         Response.ContentType = "video/mp2t";
         Response.Headers.CacheControl = "no-store";
         await Response.StartAsync(cancellationToken).ConfigureAwait(false);
-        var errors = await _repackager.RunAsync(url, Response.Body, channel.Name, HttpContext.RequestAborted).ConfigureAwait(false);
+        var errors = await _repackager.RunAsync(url, Response.Body, channel.Id, channel.Name, HttpContext.RequestAborted).ConfigureAwait(false);
         if (errors.Length > 0)
         {
             Activity.Add(ActivityKind.Warning, "The stream stopped: " + errors, channel.Name);

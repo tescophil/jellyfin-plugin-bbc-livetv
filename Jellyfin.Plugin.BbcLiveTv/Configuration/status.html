@@ -422,7 +422,7 @@
                         <div class="fieldDescription">The highest quality stream Jellyfin pulls from the BBC. The BBC only streams live TV to the UK, so this server needs a UK internet connection.</div>
                     </div>
                     <label class="emby-checkbox-label"><input id="RepackageStreams" type="checkbox" is="emby-checkbox" /><span>Repackage streams</span></label>
-                    <div class="fieldDescription">Hands Jellyfin each channel as one continuous stream, copied from the BBC's by Jellyfin's ffmpeg (no re-encoding), like the Pluto TV plugin does. This stops some TVs, such as LG webOS, pausing just after a channel starts. Turn it off to give Jellyfin the BBC's stream playlist directly. Applies the next time a channel starts.</div>
+                    <div class="fieldDescription">Hands Jellyfin each channel as one continuous stream, copied from the BBC's by Jellyfin's ffmpeg (no re-encoding), like the Pluto TV plugin does. Jellyfin can then hand the stream straight to the player instead of converting it to its own HLS, which stops some TVs, such as LG webOS, pausing just after a channel starts. Turn it off to give Jellyfin the BBC's stream playlist instead. Changing this changes the channels' addresses, so it waits for Refresh Channels, and Jellyfin sees the channels as new (favourites and recording timers for them are lost).</div>
                 </fieldset>
                 <fieldset class="verticalSection">
                     <legend>Live TV setup</legend>
