@@ -421,6 +421,17 @@
                         </select>
                         <div class="fieldDescription">The highest quality stream Jellyfin pulls from the BBC. The BBC only streams live TV to the UK, so this server needs a UK internet connection.</div>
                     </div>
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="StartBufferSeconds">Start buffer</label>
+                        <select is="emby-select" id="StartBufferSeconds">
+                            <option value="0">Off (closest to live)</option>
+                            <option value="10">10 seconds</option>
+                            <option value="15">15 seconds</option>
+                            <option value="30">30 seconds</option>
+                            <option value="60">60 seconds</option>
+                        </select>
+                        <div class="fieldDescription">How far behind live a channel starts. Without a buffer, playback often pauses for a few seconds just after switching channel. Takes effect the next time a channel starts.</div>
+                    </div>
                 </fieldset>
                 <fieldset class="verticalSection">
                     <legend>Live TV setup</legend>
@@ -1052,6 +1063,7 @@
                     el('GuideHours').value = c.GuideHours;
                     el('EnableProgrammeImages').checked = !!c.EnableProgrammeImages;
                     el('MaxBitrate').value = String(c.MaxBitrate || 0);
+                    el('StartBufferSeconds').value = String(c.StartBufferSeconds == null ? 15 : c.StartBufferSeconds);
                     var base = ApiClient.serverAddress() + '/BbcLiveTv';
                     el('playlistUrl').textContent = base + '/playlist.m3u?key=' + c.ApiKey;
                     el('guideUrl').textContent = base + '/guide.xml?key=' + c.ApiKey;
@@ -1069,6 +1081,7 @@
                     c.GuideHours = Math.max(0, parseInt(el('GuideHours').value, 10) || 0);
                     c.EnableProgrammeImages = el('EnableProgrammeImages').checked;
                     c.MaxBitrate = parseInt(el('MaxBitrate').value, 10) || 0;
+                    c.StartBufferSeconds = parseInt(el('StartBufferSeconds').value, 10) || 0;
                     return ApiClient.updatePluginConfiguration(pluginId, c);
                 }).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);

@@ -15,6 +15,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddSingleton<BbcClient>();
         serviceCollection.AddSingleton(_ => new StreamStats());
+        serviceCollection.AddSingleton<StreamSessions>();
         serviceCollection.AddSingleton<LiveTvRegistration>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<LiveTvRegistration>());
     }
