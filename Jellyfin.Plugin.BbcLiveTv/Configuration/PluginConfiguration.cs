@@ -67,6 +67,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public int MaxBitrate { get; set; }
 
     /// <summary>
+    /// Gets or sets how many seconds behind live a stream starts, so Jellyfin has a buffer as soon as playback
+    /// starts and doesn't pause just after a channel switch. 0 starts as close to live as ffmpeg goes.
+    /// </summary>
+    public int StartBufferSeconds { get; set; } = 15;
+
+    /// <summary>
     /// Gets or sets how many hours ahead the guide covers. 0 follows Jellyfin's own "Guide data days" setting.
     /// </summary>
     public int GuideHours { get; set; } = 28;

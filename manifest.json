@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.15.1.0",
+        "changelog": "Channels start with a buffer (Settings > Streams > Start buffer, 15 seconds by default), so playback no longer pauses a few seconds after switching channel",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.15.1.0_jellyfin-12.zip",
+        "checksum": "351b4b4f85fd06d9f7d7c26bbde6f3df",
+        "timestamp": "2026-12-17T13:47:59Z"
+      },
+      {
+        "version": "1.15.0.0",
+        "changelog": "Channels start with a buffer (Settings > Streams > Start buffer, 15 seconds by default), so playback no longer pauses a few seconds after switching channel",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.15.0.0_jellyfin-10.11.zip",
+        "checksum": "f4af9441255f9a9f7e98116d2eff7d4a",
+        "timestamp": "2026-12-17T13:47:59Z"
+      },
+      {
         "version": "1.14.1.0",
         "changelog": "No automatic channel refresh after a plugin update; only the first set-up of the tuner and guide refreshes. The page header shows the running version.",
         "targetAbi": "12.0.0.0",

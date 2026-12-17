@@ -47,6 +47,7 @@ The plugin serves three things from Jellyfin itself, protected by a key it makes
 - `/BbcLiveTv/playlist.m3u`: the channels, for Jellyfin's M3U tuner.
 - `/BbcLiveTv/guide.xml`: the programme guide in XMLTV, read from iPlayer's schedules (`ibl.api.bbc.co.uk/ibl/v1/channels/<id>/schedule/<date>`).
 - `/BbcLiveTv/stream/<channel>.m3u8`: a channel's stream. The plugin asks the BBC's media selector (`open.live.bbc.co.uk/mediaselector/6/.../mediaset/iptv-all/vpid/<vpid>/format/json`) for the channel's HLS streams. It takes the first CDN that answers, picks the best variant (or the best under the quality cap), and hands Jellyfin a playlist that points straight at the BBC.
+- `/BbcLiveTv/media/<session>/<n>.m3u8`: the plugin's copy of the BBC's media playlist for one open stream, with segment URLs pointing straight at the BBC. The first copy leaves off the newest segments (the start buffer), so ffmpeg joins the stream a little behind live and reads those segments at once when it next reloads. That gives the player a buffer, so playback doesn't pause just after a channel switch.
 
 On start-up the plugin adds a tuner called **BBC iPlayer (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Changes to the settings and the channel list wait for **Refresh Channels**. The Settings tab shows both URLs in case you ever want to add them by hand.
 
@@ -62,10 +63,10 @@ The **Settings** tab of the status page has:
 
   **Offset** is added to every number in the chosen scheme. For example, 500 puts the BBC channels after another tuner's. A number set by hand in the Channels tab replaces the scheme's number, and the offset isn't added to it.
 - **Guide:** how many hours ahead the guide goes, 28 by default. Set it to 0 to load everything iPlayer has, which is about a week. Jellyfin's own **Dashboard > Live TV > Guide data days** setting still applies as an upper limit. You can also turn programme images in the guide on or off here.
-- **Streams:** caps the stream quality.
+- **Streams:** caps the stream quality, and sets the start buffer: how far behind live a channel starts (15 seconds by default, Off for as close to live as possible).
 - **Live TV setup:** the tuner and guide URLs, in case you ever need to add them by hand.
 
-Turn channels on and off in the Channels tab. Nothing refreshes automatically. Settings changes that affect the channels or guide, and changes in the Channels tab, are listed as pending changes in the Channels tab until you click **Refresh Channels**. Jellyfin's own scheduled Refresh Guide task also picks them up. Stream quality applies to the next stream opened.
+Turn channels on and off in the Channels tab. Nothing refreshes automatically. Settings changes that affect the channels or guide, and changes in the Channels tab, are listed as pending changes in the Channels tab until you click **Refresh Channels**. Jellyfin's own scheduled Refresh Guide task also picks them up. Stream quality and the start buffer apply to the next stream opened.
 
 ## Install
 
