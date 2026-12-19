@@ -39,12 +39,28 @@ public sealed class StreamStats
     }
 
     /// <summary>
+    /// Raised after a channel's stats change (a new stream or a failure), outside the lock.
+    /// </summary>
+    public event EventHandler? Changed;
+
+    /// <summary>
     /// Records a stream being opened.
     /// </summary>
     /// <param name="channelId">The channel's id.</param>
     /// <param name="error">Why it failed, or <c>null</c> if it worked.</param>
     /// <returns><c>true</c> if this is a new stream, <c>false</c> if it's Jellyfin opening one it has just opened.</returns>
     public bool Record(string channelId, string? error)
+    {
+        var isNew = RecordLocked(channelId, error);
+        if (isNew)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        return isNew;
+    }
+
+    private bool RecordLocked(string channelId, string? error)
     {
         lock (_lock)
         {

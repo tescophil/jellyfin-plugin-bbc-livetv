@@ -81,4 +81,36 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets a value indicating whether the guide shows programme images.
     /// </summary>
     public bool EnableProgrammeImages { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether channels a higher-priority tuner already has working are left out
+    /// (the duplicate check shared with the Pluto TV and Plex TV plugins).
+    /// </summary>
+    public bool DuplicateCheck { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the duplicate-check priority list, highest first, one per line. Each line is matched against
+    /// each tuner's name and address in Live TV.
+    /// </summary>
+    public string DuplicatePriority { get; set; } = Shared.LiveTvDedupe.DedupeSettings.DefaultPriority;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a channel is only left out when the other copy works.
+    /// </summary>
+    public bool DuplicateRequireWorking { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets how channel names are matched: "Strict" or "Loose".
+    /// </summary>
+    public string DuplicateMatching { get; set; } = "Strict";
+
+    /// <summary>
+    /// Gets or sets the channels never left out, one name per line.
+    /// </summary>
+    public string DuplicateAlwaysKeep { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the channels always left out, one name per line.
+    /// </summary>
+    public string DuplicateAlwaysSkip { get; set; } = string.Empty;
 }

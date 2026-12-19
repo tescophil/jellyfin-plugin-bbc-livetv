@@ -102,4 +102,28 @@ public class StatusTests
             after.ChangesFrom(before));
         Assert.Empty(after.ChangesFrom(after));
     }
+
+    [Fact]
+    public void DuplicateSettings_AreAPendingChange()
+    {
+        var before = Configuration.GuideSettings.From(new Configuration.PluginConfiguration());
+        var after = Configuration.GuideSettings.From(new Configuration.PluginConfiguration { DuplicatePriority = "Pluto\nBBC\nPlex" });
+        Assert.Equal(["Duplicate check settings changed"], after.ChangesFrom(before));
+    }
+
+    [Fact]
+    public void Playlist_LeavesOutDuplicates()
+    {
+        var config = new Configuration.PluginConfiguration { ApiKey = "k" };
+        var m3u = Feeds.BuildM3u(config, "http://x/BbcLiveTv", new System.Collections.Generic.HashSet<string> { "bbc-news" });
+        Assert.DoesNotContain("tvg-id=\"bbc-news\"", m3u, System.StringComparison.Ordinal);
+        Assert.Contains("tvg-id=\"bbc-one\"", m3u, System.StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Dedupe_BbcIsFirstByDefault()
+    {
+        Assert.Equal("BBC\nPluto\nPlex", Jellyfin.Plugin.Shared.LiveTvDedupe.DedupeSettings.DefaultPriority);
+        Assert.Equal("bbc one", Jellyfin.Plugin.Shared.LiveTvDedupe.ChannelDedupe.Clean("BBC One HD", false));
+    }
 }

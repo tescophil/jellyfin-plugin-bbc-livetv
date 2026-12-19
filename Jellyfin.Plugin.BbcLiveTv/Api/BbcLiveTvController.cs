@@ -26,6 +26,7 @@ public class BbcLiveTvController : ControllerBase
     private readonly BbcClient _bbc;
     private readonly StreamStats _stats;
     private readonly StreamRepackager _repackager;
+    private readonly DuplicateCheck _duplicates;
     private readonly ILogger<BbcLiveTvController> _logger;
 
     /// <summary>
@@ -34,9 +35,11 @@ public class BbcLiveTvController : ControllerBase
     /// <param name="bbc">The BBC client.</param>
     /// <param name="stats">The stream stats.</param>
     /// <param name="repackager">The stream repackager.</param>
+    /// <param name="duplicates">The duplicate check.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{BbcLiveTvController}"/> interface.</param>
-    public BbcLiveTvController(BbcClient bbc, StreamStats stats, StreamRepackager repackager, ILogger<BbcLiveTvController> logger)
+    public BbcLiveTvController(BbcClient bbc, StreamStats stats, StreamRepackager repackager, DuplicateCheck duplicates, ILogger<BbcLiveTvController> logger)
     {
+        _duplicates = duplicates;
         _bbc = bbc;
         _stats = stats;
         _repackager = repackager;
@@ -49,11 +52,12 @@ public class BbcLiveTvController : ControllerBase
     /// Gets the M3U playlist of BBC channels.
     /// </summary>
     /// <param name="key">The plugin's key.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The playlist.</returns>
     [HttpGet("playlist.m3u")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult GetPlaylist([FromQuery] string? key)
+    public async Task<ActionResult> GetPlaylist([FromQuery] string? key, CancellationToken cancellationToken)
     {
         var config = Config;
         if (!IsKeyValid(config, key))
@@ -61,8 +65,10 @@ public class BbcLiveTvController : ControllerBase
             return NotFound();
         }
 
+        // Jellyfin reads the channel list when it refreshes, so the duplicate check runs now
+        var skipped = await _duplicates.ForPlaylistAsync(config, cancellationToken).ConfigureAwait(false);
         var baseUrl = $"{Request.Scheme}://{Request.Host}{Request.PathBase}/BbcLiveTv";
-        return Content(Feeds.BuildM3u(config, baseUrl), "audio/x-mpegurl", Encoding.UTF8);
+        return Content(Feeds.BuildM3u(config, baseUrl, skipped), "audio/x-mpegurl", Encoding.UTF8);
     }
 
     /// <summary>
@@ -82,7 +88,7 @@ public class BbcLiveTvController : ControllerBase
             return NotFound();
         }
 
-        var xml = await Feeds.BuildXmlTvAsync(config, _bbc, cancellationToken).ConfigureAwait(false);
+        var xml = await Feeds.BuildXmlTvAsync(config, _bbc, cancellationToken, _duplicates.Skipped(config)).ConfigureAwait(false);
 
         // Jellyfin reads the channel list just before the guide, so changes waiting for a refresh are in now
         if (config.PendingChannelChanges is { Length: > 0 } pending && Plugin.Instance is { } plugin)

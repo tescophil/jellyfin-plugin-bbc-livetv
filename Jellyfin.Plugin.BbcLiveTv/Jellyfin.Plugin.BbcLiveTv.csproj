@@ -40,6 +40,17 @@
     <PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.556" PrivateAssets="All" />
   </ItemGroup>
 
+  <!-- Shared/ChannelDedupe.cs is shared unchanged with the Pluto TV and Plex TV plugins, which use implicit usings. -->
+  <ItemGroup>
+    <Using Include="System" />
+    <Using Include="System.Collections.Generic" />
+    <Using Include="System.IO" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Net.Http" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Remove="Configuration\*.html" />
     <EmbeddedResource Include="Configuration\*.html" />

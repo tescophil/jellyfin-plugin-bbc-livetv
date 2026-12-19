@@ -15,13 +15,14 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 - **Recording with Jellyfin's own DVR**, either one-off or as a series. The channels come from an ordinary M3U tuner and XMLTV guide.
 - **No setup.** The plugin adds its tuner and guide to Live TV by itself, and keeps them up to date. It never refreshes on its own, not even after an update: changes wait until you click **Refresh Channels**, so you can make several at once.
 - **Channel numbers:** optional. Use the BBC's own Freeview numbers or number the channels 1, 2, 3 in alphabetical order, add an offset, or give any channel its own number.
+- **Duplicate check** shared with the Pluto TV and Plex TV plugins, so a channel isn't listed twice in Live TV. See [Duplicates](#duplicates).
 - **Channel logos** sized to sit in proportion with other channels, both in the guide and on channel cards.
 - **A status page in the dashboard menu** shows who's watching what, with CPU use and data rate, plus recordings now and coming up, channel history and health, and an activity log.
 - **Builds for Jellyfin 10.11 and 12**, installed from this repository's plugin catalogue.
 
 ## Status page
 
-**BBC Live TV** appears in the dashboard's menu, under Plugins. It refreshes every few seconds and has four tabs: Status, Channels, Log and Settings.
+**BBC Live TV** appears in the dashboard's menu, under Plugins. It refreshes every few seconds and has three tabs: Status, Channels and Log. Click **Show advanced** at the right of the tabs to add two more, Duplicates and Settings. The page remembers your choice.
 
 ### Status
 
@@ -44,6 +45,15 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 
 What the plugin has done since Jellyfin started: setting up the tuner and guide, guide refreshes, streams opened, warnings and errors. You can filter it by kind, copy it or clear it.
 
+### Duplicates
+
+Shown with **Show advanced**. The BBC, Pluto TV and Plex TV plugins share one duplicate check with a priority list, BBC, Pluto, Plex by default (highest first). A plugin only leaves a channel out when a tuner higher in the list has a **working** copy of it, so with the default list the BBC plugin leaves nothing out and the others leave out their copies of BBC channels.
+
+- The BBC plugin publishes which of its channels work, from the streams opened and from asking the BBC's media selector for each channel's stream, to `livetv-dedupe/bbc.json` in Jellyfin's data folder. The other plugins read it.
+- The tab lists the channels left out, the other copy and why, channels kept because the other copy doesn't work, and the other tuners seen. **Check now** runs the check again.
+- Settings: turn the check on or off, the priority list (one per line, matched against each tuner's name and address in Live TV; a line `*` stands for every tuner not named, and without one, a tuner the list doesn't name, such as an aerial tuner, counts as higher than all of them), whether the other copy has to work, strict or loose name matching, and always-keep and always-leave-out lists.
+- The check runs when Jellyfin fetches the channel list (Refresh Channels or Jellyfin's Refresh Guide task). Settings changes and a check that finds something new wait for **Refresh Channels**, like every other change.
+
 ## How it works
 
 The plugin serves three things from Jellyfin itself, protected by a key it makes on first start:
@@ -58,7 +68,7 @@ Jellyfin plays and records the channels like any other tuner channel. The status
 
 ## Settings
 
-The **Settings** tab of the status page has:
+The **Settings** tab of the status page (shown with **Show advanced**) has:
 
 - **Channel numbers:** **Show channel numbers** is off by default, and without numbers Jellyfin lists the channels alphabetically. When it's on, choose one of two schemes:
   - **Use programme channel numbers:** the BBC's own Freeview numbers, using the HD number where there is one. These are BBC One 101, BBC Two 102, BBC Three 23, BBC Four 106, CBBC 203, CBeebies 204, BBC News 231, BBC Parliament 232, BBC Scotland 116, BBC ALBA 7 and S4C 104. The nations' BBC One and BBC Two share the national number on Freeview, so here they get a sub-number: BBC One Scotland 101.1, Wales 101.2 and Northern Ireland 101.3, and BBC Two Wales 102.2 and Northern Ireland 102.3.

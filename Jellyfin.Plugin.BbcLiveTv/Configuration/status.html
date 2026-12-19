@@ -39,6 +39,14 @@
             padding: .75em 1.1em; font-size: 1em; cursor: pointer; transition: opacity .15s; }
         #BbcLiveTvStatusPage .bbc-tab:hover { opacity: .9; }
         #BbcLiveTvStatusPage .bbc-tab.active { opacity: 1; border-bottom-color: var(--bbc-accent); font-weight: 600; }
+        #BbcLiveTvStatusPage .bbc-advtoggle { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: .35em;
+            background: none; border: 1px solid var(--bbc-line); border-radius: 1em; color: inherit; opacity: .75; padding: .3em .9em;
+            font-size: .85em; cursor: pointer; }
+        #BbcLiveTvStatusPage .bbc-advtoggle:hover { opacity: 1; border-color: var(--bbc-accent); }
+        #BbcLiveTvStatusPage .bbc-advtoggle .material-icons { font-size: 18px; }
+        #BbcLiveTvStatusPage:not(.bbc-show-adv) .bbc-adv { display: none; }
+        #BbcLiveTvStatusPage textarea.bbc-area { width: 100%; box-sizing: border-box; background: rgba(0,0,0,.25); color: inherit;
+            border: 1px solid var(--bbc-line); border-radius: 6px; padding: .5em .6em; font: inherit; resize: vertical; }
         #BbcLiveTvStatusPage .bbc-activity { height: calc(100vh - 360px); min-height: 300px; overflow-y: auto; background: rgba(0,0,0,.35);
             border: 1px solid var(--bbc-line); border-radius: 8px; padding: .5em .2em; font-family: ui-monospace, Menlo, Consolas, monospace;
             font-size: .85em; line-height: 1.5; }
@@ -243,7 +251,9 @@
                 <button type="button" class="bbc-tab active" data-tab="status">Status</button>
                 <button type="button" class="bbc-tab" data-tab="channels">Channels</button>
                 <button type="button" class="bbc-tab" data-tab="log">Log</button>
-                <button type="button" class="bbc-tab" data-tab="settings">Settings</button>
+                <button type="button" class="bbc-tab bbc-adv" data-tab="dupes">Duplicates</button>
+                <button type="button" class="bbc-tab bbc-adv" data-tab="settings">Settings</button>
+                <button type="button" id="btnAdvanced" class="bbc-advtoggle"><span class="material-icons tune" aria-hidden="true"></span><span id="advLabel">Show advanced</span></button>
             </div>
 
             <!-- ============ Status ============ -->
@@ -437,6 +447,58 @@
                 <div class="bbc-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
             </form>
 
+            <!-- ============ Duplicates ============ -->
+            <form id="dupesForm" class="bbc-panel" data-panel="dupes">
+                <div class="bbc-card">
+                    <h3 style="margin-top:0">Channels left out as duplicates <span id="dupCount" class="bbc-sub"></span></h3>
+                    <div class="bbc-tablewrap" id="dupTableWrap" style="display:none">
+                        <table class="bbc-table">
+                            <thead><tr><th>Channel</th><th>Other copy</th><th>Why</th></tr></thead>
+                            <tbody id="dupRows"></tbody>
+                        </table>
+                    </div>
+                    <div id="dupNone" class="bbc-empty"></div>
+                    <div id="dupKeptBox" style="display:none;margin-top:1em">
+                        <b>Kept, because the other copy doesn't work right now</b>
+                        <ul id="dupKept" class="bbc-sub" style="margin:.3em 0 0"></ul>
+                    </div>
+                    <div id="dupSources" class="bbc-sub" style="margin-top:1em"></div>
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.8em;margin-top:1em">
+                        <button id="btnDupCheck" is="emby-button" type="button" class="raised"><span>Check now</span></button>
+                        <span id="dupWhen" class="bbc-sub"></span>
+                    </div>
+                </div>
+                <fieldset class="verticalSection">
+                    <legend>Duplicate check</legend>
+                    <label class="emby-checkbox-label"><input id="DuplicateCheck" type="checkbox" is="emby-checkbox" /><span>Leave out channels a higher-priority tuner already has</span></label>
+                    <div class="fieldDescription bbc-indent">Shared with the Pluto TV and Plex TV plugins. Each plugin only leaves a channel out when a tuner above it in the priority list has a working copy, so with BBC first the BBC plugin normally leaves nothing out. It still tells the other plugins which BBC channels work, so they can leave out their copies.</div>
+                    <div class="inputContainer" style="margin-top:1em">
+                        <label for="DuplicatePriority" style="display:block">Priority, highest first (one per line, matched against each tuner's name and address in Live TV)</label>
+                        <textarea id="DuplicatePriority" class="bbc-area" rows="4" style="font-family:monospace"></textarea>
+                        <div class="fieldDescription">The default is BBC, Pluto, Plex. Add a line <code>*</code> for every tuner not named. Without one, a tuner not in the list (an aerial tuner, say) counts as higher than all of them.</div>
+                    </div>
+                    <label class="emby-checkbox-label"><input id="DuplicateRequireWorking" type="checkbox" is="emby-checkbox" /><span>Only leave a channel out when the other copy works (recommended)</span></label>
+                    <div class="fieldDescription bbc-indent">The other copy counts as working from its plugin's own checks, or from a quick check of its stream when its tuner doesn't publish any.</div>
+                    <div class="selectContainer" style="margin-top:1em">
+                        <label class="selectLabel" for="DuplicateMatching">Name matching</label>
+                        <select id="DuplicateMatching" is="emby-select">
+                            <option value="Strict">Strict: same name, ignoring case, punctuation and HD/UK</option>
+                            <option value="Loose">Loose: also ignore words such as "TV" and "Channel"</option>
+                        </select>
+                    </div>
+                    <div class="inputContainer">
+                        <label for="DuplicateAlwaysKeep" style="display:block">Always keep (one channel name per line)</label>
+                        <textarea id="DuplicateAlwaysKeep" class="bbc-area" rows="3"></textarea>
+                    </div>
+                    <div class="inputContainer">
+                        <label for="DuplicateAlwaysSkip" style="display:block">Always leave out (one channel name per line)</label>
+                        <textarea id="DuplicateAlwaysSkip" class="bbc-area" rows="3"></textarea>
+                    </div>
+                    <div class="fieldDescription">Changes wait until you click <b>Refresh Channels</b> in the Channels tab.</div>
+                </fieldset>
+                <div class="bbc-save"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
+            </form>
+
             <!-- ============ Log ============ -->
             <div class="bbc-panel" data-panel="log">
                 <div class="bbc-card">
@@ -457,9 +519,9 @@
     <script type="text/javascript">
         (function () {
             var page = document.querySelector('#BbcLiveTvStatusPage');
-            var STATE_LABEL = { working: 'Working', untested: 'Not streamed yet', failing: 'Failing', off: 'Turned off' };
-            var STATE_CLASS = { working: 'ok', untested: 'none', failing: 'bad', off: 'none' };
-            var STATE_ORDER = ['working', 'untested', 'failing', 'off'];
+            var STATE_LABEL = { working: 'Working', untested: 'Not streamed yet', failing: 'Failing', duplicate: 'Left out (duplicate)', off: 'Turned off' };
+            var STATE_CLASS = { working: 'ok', untested: 'none', failing: 'bad', duplicate: 'warn', off: 'none' };
+            var STATE_ORDER = ['working', 'untested', 'failing', 'duplicate', 'off'];
 
             var channels = [], status = null, poll = null, refreshPoll = null;
             var view = { sort: 'Name', dir: 1, page: 0, size: 25 }, numbersOn = false;
@@ -471,7 +533,7 @@
                 input.placeholder = c.SchemeNumber || '';
                 if (c.CustomNumber) { input.classList.add('custom'); }
                 input.disabled = !numbersOn || !c.Enabled;
-                input.title = !numbersOn ? 'Channel numbers are off. Turn them on in the Settings tab.'
+                input.title = !numbersOn ? 'Channel numbers are off. Turn them on in the Settings tab (Show advanced).'
                     : !c.Enabled ? 'Turn the channel on to number it.'
                     : c.CustomNumber ? 'Set by hand (the numbering scheme gives ' + (c.SchemeNumber || 'none') + '). Clear it to go back.'
                     : 'From the numbering scheme. Type a number to set it by hand.';
@@ -703,7 +765,7 @@
             // ---------- channel cards ----------
             var gridView = { page: 0, size: 24 }, gridSig = '', live = {};
             function renderGrid() {
-                var all = channels.filter(function (c) { return c.Enabled; });
+                var all = channels.filter(function (c) { return c.Enabled && c.State !== 'duplicate'; });
                 setN('nChannels', status ? all.length : null);
                 el('gridCount').textContent = status ? '(' + all.length + ' in Live TV)' : '';
                 var list = all;
@@ -866,6 +928,7 @@
                 { state: 'working', label: 'Working', cls: 'ok' },
                 { state: 'untested', label: 'Not streamed yet', cls: 'none' },
                 { state: 'failing', label: 'Failing', cls: 'bad' },
+                { state: 'duplicate', label: 'Left out (duplicate)', cls: 'none' },
                 { state: 'off', label: 'Turned off', cls: 'warn' }
             ];
             function renderCounts() {
@@ -876,7 +939,7 @@
                 box.innerHTML = '';
                 STAT_CARDS.forEach(function (card) {
                     var count = card.state ? (n[card.state] || 0) : channels.length;
-                    if (card.state === 'failing' && !count) { return; }
+                    if ((card.state === 'failing' || card.state === 'duplicate') && !count) { return; }
                     var b = make('button', 'bbc-stat ' + card.cls + (current === card.state ? ' selected' : ''));
                     b.type = 'button';
                     b.appendChild(make('div', 'n', status ? count : '-'));
@@ -971,7 +1034,50 @@
                 renderCounts();
                 renderGrid();
                 renderRun(r);
+                renderDuplicates(r.Duplicates || {});
             }
+
+            // ---------- duplicates ----------
+            function renderDuplicates(d) {
+                var last = d.Last, rows = (d.Enabled && last && last.Skipped) || [], body = el('dupRows');
+                body.innerHTML = '';
+                rows.forEach(function (s) {
+                    var tr = make('tr');
+                    tr.appendChild(make('td', 'bbc-name', s.Name));
+                    tr.appendChild(make('td', '', (s.OtherName || '-') + (s.OtherSource ? ' (' + s.OtherSource + ')' : '')));
+                    tr.appendChild(make('td', 'bbc-sub', s.Reason));
+                    body.appendChild(tr);
+                });
+                el('dupCount').textContent = rows.length ? '(' + rows.length + ')' : '';
+                el('dupTableWrap').style.display = rows.length ? '' : 'none';
+                el('dupNone').style.display = rows.length ? 'none' : '';
+                el('dupNone').textContent = !d.Enabled ? 'The duplicate check is off.'
+                    : !last ? 'The check runs when Jellyfin next fetches the channel list, or click Check now.'
+                    : 'None: no BBC channel is on a higher-priority tuner.';
+                var kept = (d.Enabled && last && last.Kept) || [];
+                el('dupKeptBox').style.display = kept.length ? '' : 'none';
+                var ul = el('dupKept'); ul.innerHTML = '';
+                kept.forEach(function (k) { ul.appendChild(make('li', '', k.Name + ': ' + k.Reason)); });
+                var notes = last ? (last.Sources || []).concat(last.Notes || []) : [];
+                el('dupSources').textContent = !last ? '' : notes.length ? 'Other sources at the last check: ' + notes.join('; ') : 'Other sources at the last check: none (no other tuners in Live TV).';
+                el('dupWhen').textContent = d.Running ? 'Checking...' : last ? 'Last checked ' + new Date(last.Finished).toLocaleString() : '';
+                el('btnDupCheck').disabled = !!d.Running;
+                if (d.DefaultPriority) { el('DuplicatePriority').placeholder = d.DefaultPriority; }
+            }
+            el('btnDupCheck').addEventListener('click', function () {
+                el('btnDupCheck').disabled = true;
+                api('BbcLiveTv/Status/Duplicates/Check', 'POST').then(function () { setTimeout(refresh, 1500); }, function () { el('btnDupCheck').disabled = false; });
+            });
+
+            // ---------- show advanced ----------
+            function setAdvanced(on) {
+                page.classList.toggle('bbc-show-adv', on);
+                el('advLabel').textContent = on ? 'Hide advanced' : 'Show advanced';
+                try { localStorage.setItem('bbcAdvanced', on ? '1' : '0'); } catch (e) { }
+                var active = page.querySelector('.bbc-tab.active');
+                if (!on && active && active.classList.contains('bbc-adv')) { showTab('status'); }
+            }
+            el('btnAdvanced').addEventListener('click', function () { setAdvanced(!page.classList.contains('bbc-show-adv')); });
             function refresh() { return api('BbcLiveTv/Status').then(render, function () { }); }
 
             // ---------- activity log ----------
@@ -1055,6 +1161,12 @@
                     el('EnableProgrammeImages').checked = !!c.EnableProgrammeImages;
                     el('MaxBitrate').value = String(c.MaxBitrate || 0);
                     el('RepackageStreams').checked = c.RepackageStreams !== false;
+                    el('DuplicateCheck').checked = c.DuplicateCheck !== false;
+                    el('DuplicateRequireWorking').checked = c.DuplicateRequireWorking !== false;
+                    el('DuplicatePriority').value = c.DuplicatePriority || '';
+                    el('DuplicateMatching').value = c.DuplicateMatching === 'Loose' ? 'Loose' : 'Strict';
+                    el('DuplicateAlwaysKeep').value = c.DuplicateAlwaysKeep || '';
+                    el('DuplicateAlwaysSkip').value = c.DuplicateAlwaysSkip || '';
                     var base = ApiClient.serverAddress() + '/BbcLiveTv';
                     el('playlistUrl').textContent = base + '/playlist.m3u?key=' + c.ApiKey;
                     el('guideUrl').textContent = base + '/guide.xml?key=' + c.ApiKey;
@@ -1081,10 +1193,30 @@
                 return false;
             });
 
+            el('dupesForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    c.DuplicateCheck = el('DuplicateCheck').checked;
+                    c.DuplicateRequireWorking = el('DuplicateRequireWorking').checked;
+                    c.DuplicatePriority = el('DuplicatePriority').value.trim() || el('DuplicatePriority').placeholder || '';
+                    c.DuplicateMatching = el('DuplicateMatching').value;
+                    c.DuplicateAlwaysKeep = el('DuplicateAlwaysKeep').value;
+                    c.DuplicateAlwaysSkip = el('DuplicateAlwaysSkip').value;
+                    return ApiClient.updatePluginConfiguration(pluginId, c);
+                }).then(function (result) {
+                    Dashboard.processPluginConfigurationUpdateResult(result);
+                    setTimeout(refresh, 800);
+                }, function () { Dashboard.hideLoadingMsg(); });
+                return false;
+            });
+
             page.addEventListener('pageshow', function () {
                 loadSettings();
-                var tab = 'status';
-                try { tab = sessionStorage.getItem('bbcTab') || 'status'; } catch (e) { }
+                var tab = 'status', adv = false;
+                try { tab = sessionStorage.getItem('bbcTab') || 'status'; adv = localStorage.getItem('bbcAdvanced') === '1'; } catch (e) { }
+                setAdvanced(adv);
+                if (!adv && ['dupes', 'settings'].indexOf(tab) >= 0) { tab = 'status'; }
                 showTab(tab);
                 refresh();
                 if (!poll) { poll = setInterval(refresh, 5000); }
