@@ -113,12 +113,13 @@ public static partial class Feeds
     /// </summary>
     /// <param name="config">The plugin's settings.</param>
     /// <param name="baseUrl">The URL the plugin's endpoints are under, e.g. http://localhost:8096/BbcLiveTv.</param>
+    /// <param name="skipped">The ids of channels the duplicate check leaves out.</param>
     /// <returns>The playlist.</returns>
-    public static string BuildM3u(PluginConfiguration config, string baseUrl)
+    public static string BuildM3u(PluginConfiguration config, string baseUrl, IReadOnlySet<string>? skipped = null)
     {
         var builder = new StringBuilder("#EXTM3U\n");
         var numbers = ChannelNumbers(config);
-        foreach (var channel in EnabledChannels(config))
+        foreach (var channel in EnabledChannels(config).Where(c => skipped is null || !skipped.Contains(c.Id)))
         {
             builder.Append(CultureInfo.InvariantCulture, $"#EXTINF:-1 tvg-id=\"{channel.Id}\"");
             if (numbers.TryGetValue(channel.Id, out var number))
@@ -158,13 +159,14 @@ public static partial class Feeds
     /// <param name="config">The plugin's settings.</param>
     /// <param name="bbc">The BBC client.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="skipped">The ids of channels the duplicate check leaves out.</param>
     /// <returns>The guide.</returns>
-    public static async Task<string> BuildXmlTvAsync(PluginConfiguration config, BbcClient bbc, CancellationToken cancellationToken)
+    public static async Task<string> BuildXmlTvAsync(PluginConfiguration config, BbcClient bbc, CancellationToken cancellationToken, IReadOnlySet<string>? skipped = null)
     {
         var built = DateTime.UtcNow;
         var start = DateTime.UtcNow.AddHours(-2);
         var end = DateTime.UtcNow.AddHours(config.GuideHours > 0 ? config.GuideHours : 7 * 24);
-        var channels = EnabledChannels(config).ToList();
+        var channels = EnabledChannels(config).Where(c => skipped is null || !skipped.Contains(c.Id)).ToList();
 
         using var limiter = new SemaphoreSlim(4);
         var schedules = await Task.WhenAll(channels.Select(async channel =>

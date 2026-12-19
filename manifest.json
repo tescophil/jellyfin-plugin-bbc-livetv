@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.22.1.0",
+        "changelog": "Adds the duplicate check shared with the Pluto TV and Plex TV plugins (priority BBC, Pluto, Plex by default): a new Duplicates tab, and the BBC plugin now publishes which of its channels work so the other plugins can leave out their copies. The Duplicates and Settings tabs now show only with Show advanced.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.22.1.0_jellyfin-12.zip",
+        "checksum": "d2c13094db73be5ff27ca88073006bf2",
+        "timestamp": "2026-12-19T16:01:10Z"
+      },
+      {
+        "version": "1.22.0.0",
+        "changelog": "Adds the duplicate check shared with the Pluto TV and Plex TV plugins (priority BBC, Pluto, Plex by default): a new Duplicates tab, and the BBC plugin now publishes which of its channels work so the other plugins can leave out their copies. The Duplicates and Settings tabs now show only with Show advanced.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.22.0.0_jellyfin-10.11.zip",
+        "checksum": "5d0de62b32eff3d29d4f3c68a5ca236b",
+        "timestamp": "2026-12-19T16:01:10Z"
+      },
+      {
         "version": "1.21.1.0",
         "changelog": "The icon at the top of the settings page now shows the whole logo, at the same size as the other plugins' icons.",
         "targetAbi": "12.0.0.0",

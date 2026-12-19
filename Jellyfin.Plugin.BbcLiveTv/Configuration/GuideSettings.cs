@@ -14,7 +14,8 @@ namespace Jellyfin.Plugin.BbcLiveTv.Configuration;
 /// <param name="GuideHours">How many hours ahead the guide goes.</param>
 /// <param name="EnableProgrammeImages">Whether the guide has programme images.</param>
 /// <param name="RepackageStreams">Whether streams are repackaged, which changes the channels' addresses.</param>
-public sealed record GuideSettings(bool ShowChannelNumbers, string ChannelNumbering, int ChannelNumberOffset, int GuideHours, bool EnableProgrammeImages, bool RepackageStreams = true)
+/// <param name="Duplicates">The duplicate-check settings, as one string to compare.</param>
+public sealed record GuideSettings(bool ShowChannelNumbers, string ChannelNumbering, int ChannelNumberOffset, int GuideHours, bool EnableProgrammeImages, bool RepackageStreams = true, string Duplicates = "")
 {
     /// <summary>
     /// Takes the settings from the plugin's configuration.
@@ -28,7 +29,15 @@ public sealed record GuideSettings(bool ShowChannelNumbers, string ChannelNumber
             config.ChannelNumberOffset,
             config.GuideHours,
             config.EnableProgrammeImages,
-            config.RepackageStreams);
+            config.RepackageStreams,
+            string.Join(
+                "|",
+                config.DuplicateCheck,
+                config.DuplicateRequireWorking,
+                config.DuplicatePriority?.Trim(),
+                config.DuplicateMatching,
+                config.DuplicateAlwaysKeep?.Trim(),
+                config.DuplicateAlwaysSkip?.Trim()));
 
     /// <summary>
     /// Describes what changed from other settings to these, for the pending changes list.
@@ -66,6 +75,11 @@ public sealed record GuideSettings(bool ShowChannelNumbers, string ChannelNumber
         if (RepackageStreams != before.RepackageStreams)
         {
             changes.Add(RepackageStreams ? "Repackage streams turned on (new channel addresses)" : "Repackage streams turned off (new channel addresses)");
+        }
+
+        if (!string.Equals(Duplicates, before.Duplicates, StringComparison.Ordinal))
+        {
+            changes.Add("Duplicate check settings changed");
         }
 
         return changes;

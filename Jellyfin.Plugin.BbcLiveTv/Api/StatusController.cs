@@ -36,6 +36,7 @@ public class StatusController : ControllerBase
     private readonly StreamStats _stats;
     private readonly IConfigurationManager _configurationManager;
     private readonly LiveTvRegistration _registration;
+    private readonly DuplicateCheck _duplicates;
     private readonly ILogger<StatusController> _logger;
 
     /// <summary>
@@ -47,6 +48,7 @@ public class StatusController : ControllerBase
     /// <param name="stats">The stream stats.</param>
     /// <param name="configurationManager">Instance of the <see cref="IConfigurationManager"/> interface.</param>
     /// <param name="registration">The tuner and guide registration.</param>
+    /// <param name="duplicates">The duplicate check.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{StatusController}"/> interface.</param>
     public StatusController(
         ISessionManager sessionManager,
@@ -55,8 +57,10 @@ public class StatusController : ControllerBase
         StreamStats stats,
         IConfigurationManager configurationManager,
         LiveTvRegistration registration,
+        DuplicateCheck duplicates,
         ILogger<StatusController> logger)
     {
+        _duplicates = duplicates;
         _configurationManager = configurationManager;
         _sessionManager = sessionManager;
         _libraryManager = libraryManager;
@@ -201,6 +205,7 @@ public class StatusController : ControllerBase
         var numbers = Feeds.ChannelNumbers(config);
         var schemeNumbers = Feeds.SchemeNumbers(config);
         var customNumbers = Feeds.NumberOverrides(config);
+        var duplicates = config.DuplicateCheck ? _duplicates.Last : null;
         var channels = BbcChannel.All
             .Select(c =>
             {
@@ -208,7 +213,8 @@ public class StatusController : ControllerBase
                 var isEnabled = enabled.Contains(c.Id);
                 var failing = s?.LastErrorAt is { } errorAt && (s.Opens == 0 || errorAt >= s.LastOpened);
                 var noGuide = isEnabled && lastGuide is not null && lastGuide.EmptyChannels.Contains(c.Id, StringComparer.OrdinalIgnoreCase);
-                var state = !isEnabled ? "off" : failing ? "failing" : s is { Opens: > 0 } ? "working" : "untested";
+                var duplicate = isEnabled ? duplicates?.Skipped.FirstOrDefault(d => string.Equals(d.Key, c.Id, StringComparison.OrdinalIgnoreCase)) : null;
+                var state = !isEnabled ? "off" : duplicate is not null ? "duplicate" : failing ? "failing" : s is { Opens: > 0 } ? "working" : "untested";
                 return new
                 {
                     c.Id,
@@ -222,7 +228,7 @@ public class StatusController : ControllerBase
                     c.IsRegional,
                     Enabled = isEnabled,
                     State = state,
-                    Error = failing ? s!.LastError : noGuide ? "No programmes in the last guide" : null,
+                    Error = duplicate is not null ? "Left out as a duplicate of " + duplicate.Reason : failing ? s!.LastError : noGuide ? "No programmes in the last guide" : null,
                     ErrorAt = failing ? s!.LastErrorAt : noGuide ? lastGuide!.Finished : (DateTime?)null,
                     Count = s?.Opens ?? 0,
                     Last = s is { Opens: > 0 } ? s.LastOpened : (DateTime?)null,
@@ -249,6 +255,13 @@ public class StatusController : ControllerBase
             GuideHours = config.GuideHours,
             ShowChannelNumbers = config.ShowChannelNumbers,
             PendingChanges = config.PendingChannelChanges ?? [],
+            Duplicates = new
+            {
+                Enabled = config.DuplicateCheck,
+                Running = _duplicates.IsRunning,
+                Last = _duplicates.Last,
+                DefaultPriority = Shared.LiveTvDedupe.DedupeSettings.DefaultPriority,
+            },
             GuideRefreshing = refreshing,
             GuideProgress = progress,
             GuideRefreshByPlugin = byPlugin,
@@ -359,6 +372,18 @@ public class StatusController : ControllerBase
         Activity.Add(ActivityKind.Info, change + "; waiting for Refresh Channels");
         AddPendingChange(plugin, change);
         return Ok(new { Number = Feeds.ChannelNumbers(config).TryGetValue(channel.Id, out var now) ? now : null });
+    }
+
+    /// <summary>
+    /// Runs the duplicate check now. What it finds reaches Jellyfin at the next Refresh Channels.
+    /// </summary>
+    /// <returns>Accepted.</returns>
+    [HttpPost("Duplicates/Check")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public ActionResult CheckDuplicates()
+    {
+        _ = _duplicates.Start();
+        return Accepted();
     }
 
     /// <summary>

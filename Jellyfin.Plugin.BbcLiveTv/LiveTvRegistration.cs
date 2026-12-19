@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Events;
+using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Configuration;
 using Jellyfin.Plugin.BbcLiveTv.Status;
 using MediaBrowser.Common.Configuration;
@@ -42,6 +43,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private readonly IApplicationPaths _applicationPaths;
     private readonly ITaskManager _taskManager;
     private readonly IHostApplicationLifetime _lifetime;
+    private readonly DuplicateCheck _duplicates;
     private readonly ILogger<LiveTvRegistration> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private CancellationTokenRegistration _startedRegistration;
@@ -60,6 +62,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// <param name="applicationPaths">Instance of the <see cref="IApplicationPaths"/> interface.</param>
     /// <param name="taskManager">Instance of the <see cref="ITaskManager"/> interface.</param>
     /// <param name="lifetime">Instance of the <see cref="IHostApplicationLifetime"/> interface.</param>
+    /// <param name="duplicates">The duplicate check.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{LiveTvRegistration}"/> interface.</param>
     public LiveTvRegistration(
         ITunerHostManager tunerHostManager,
@@ -69,8 +72,10 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         IApplicationPaths applicationPaths,
         ITaskManager taskManager,
         IHostApplicationLifetime lifetime,
+        DuplicateCheck duplicates,
         ILogger<LiveTvRegistration> logger)
     {
+        _duplicates = duplicates;
         _tunerHostManager = tunerHostManager;
         _listingsManager = listingsManager;
         _configurationManager = configurationManager;
@@ -126,6 +131,8 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             // Jellyfin's scheduled tasks (Refresh Guide among them) are only set up once start-up has finished
             if (FindRefreshGuideTask() is not null && await RegisterAsync(attempt == 30).ConfigureAwait(false))
             {
+                // Publish which channels work for the other plugins, and have a result for the Duplicates tab
+                _ = _duplicates.Start();
                 return;
             }
 
