@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.21.1.0",
+        "changelog": "The icon at the top of the settings page now shows the whole logo, at the same size as the other plugins' icons.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.21.1.0_jellyfin-12.zip",
+        "checksum": "935861e05670a56e93ac1d222aab2838",
+        "timestamp": "2026-12-19T10:58:10Z"
+      },
+      {
+        "version": "1.21.0.0",
+        "changelog": "The icon at the top of the settings page now shows the whole logo, at the same size as the other plugins' icons.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.21.0.0_jellyfin-10.11.zip",
+        "checksum": "3c505598f1d87e0b18966cc9dab2aa64",
+        "timestamp": "2026-12-19T10:58:10Z"
+      },
+      {
         "version": "1.20.1.0",
         "changelog": "New 16:9 plugin logo that fits the plugin card without cropping, a matching icon on the settings page, and a shorter description at the top of the settings page.",
         "targetAbi": "12.0.0.0",
