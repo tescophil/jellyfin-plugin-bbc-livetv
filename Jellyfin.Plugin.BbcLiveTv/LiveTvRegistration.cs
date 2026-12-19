@@ -27,7 +27,9 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// <summary>
     /// The name the tuner is given in Jellyfin's Live TV settings.
     /// </summary>
-    public const string TunerName = "BBC iPlayer (plugin)";
+    public const string TunerName = "BBC Live TV (plugin)";
+
+    private const string OldTunerName = "BBC iPlayer (plugin)";
 
     private const string DirectStreamChange = "Channels play as plain video streams that TVs can play directly (new channel addresses)";
 
@@ -187,6 +189,14 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
                 _logger.LogInformation("BBC Live TV: set up the M3U tuner at {Url}", baseUrl);
                 Activity.Add(ActivityKind.Setup, $"Set the M3U tuner \"{TunerName}\" in Live TV to {baseUrl}/playlist.m3u");
+            }
+
+            // The plugin used to be called "BBC iPlayer Live TV", so give a tuner it made then the new name
+            if (string.Equals(tuner.FriendlyName, OldTunerName, StringComparison.Ordinal))
+            {
+                tuner.FriendlyName = TunerName;
+                tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
+                Activity.Add(ActivityKind.Setup, $"Renamed the tuner \"{OldTunerName}\" to \"{TunerName}\"");
             }
 
             // Jellyfin turns "Ignore DTS" on for a new tuner, which makes its ffmpeg rebuild the BBC's timestamps

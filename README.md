@@ -1,4 +1,6 @@
-# BBC iPlayer Live TV for Jellyfin
+<p align="center"><img src="docs/logo.png" alt="BBC Live TV for Jellyfin" width="320"></p>
+
+# BBC Live TV for Jellyfin
 
 A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the programme guide from iPlayer.
 
@@ -17,7 +19,7 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 
 ## Status page
 
-**BBC iPlayer Live TV** appears in the dashboard's menu, under Plugins. It refreshes every few seconds and has four tabs: Status, Channels, Log and Settings.
+**BBC Live TV** appears in the dashboard's menu, under Plugins. It refreshes every few seconds and has four tabs: Status, Channels, Log and Settings.
 
 ### Status
 
@@ -48,7 +50,7 @@ The plugin serves three things from Jellyfin itself, protected by a key it makes
 - `/BbcLiveTv/guide.xml`: the programme guide in XMLTV, read from iPlayer's schedules (`ibl.api.bbc.co.uk/ibl/v1/channels/<id>/schedule/<date>`).
 - `/BbcLiveTv/stream/<channel>.m3u8`: a channel's stream. The plugin asks the BBC's media selector (`open.live.bbc.co.uk/mediaselector/6/.../mediaset/iptv-all/vpid/<vpid>/format/json`) for the channel's HLS streams. It takes the first CDN that answers, picks the best variant (or the best under the quality cap), and, with **Repackage streams** on (the default), copies that stream into one continuous MPEG-TS stream with Jellyfin's own ffmpeg (no re-encoding), the way the Pluto TV plugin does. Those channels have `/BbcLiveTv/live/<channel>.ts` addresses, so Jellyfin can hand the stream straight to the player instead of remuxing it to its own HLS. Some TVs, such as LG webOS, pause just after a channel starts when they play Jellyfin's HLS. With it off, Jellyfin gets a playlist that points straight at the BBC.
 
-On start-up the plugin adds a tuner called **BBC iPlayer (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Changes to the settings and the channel list wait for **Refresh Channels**. The Settings tab shows both URLs in case you ever want to add them by hand.
+On start-up the plugin adds a tuner called **BBC Live TV (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Changes to the settings and the channel list wait for **Refresh Channels**. The Settings tab shows both URLs in case you ever want to add them by hand.
 
 Jellyfin plays and records the channels like any other tuner channel. The status page reads Jellyfin's sessions and DVR timers to see who's watching and what's recording. It finds the CPU use of each channel from the ffmpeg processes that are reading that channel's stream address.
 
@@ -73,7 +75,7 @@ Turn channels on and off in the Channels tab. Nothing refreshes automatically. S
 
 1. In Jellyfin, go to **Dashboard > Plugins > Repositories** (or **Catalog > Settings** on newer versions) and add:
    `https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/manifest.json`
-2. Find **BBC iPlayer Live TV** in the catalogue (category Live TV) and install it.
+2. Find **BBC Live TV** in the catalogue (category Live TV) and install it.
 3. Restart Jellyfin.
 4. The plugin adds its tuner and guide and refreshes the guide once, the first time only. The channels then appear in **Live TV**.
 
@@ -81,7 +83,7 @@ Jellyfin picks the right build for its version: builds whose third version numbe
 
 ### By hand
 
-Unzip the build for your Jellyfin version from `dist/` into a new folder in Jellyfin's `plugins` folder (e.g. `/var/lib/jellyfin/plugins/BBC iPlayer Live TV/`, or `/config/plugins/...` in Docker), restart Jellyfin and run **Refresh Guide** (Dashboard > Scheduled Tasks).
+Unzip the build for your Jellyfin version from `dist/` into a new folder in Jellyfin's `plugins` folder (e.g. `/var/lib/jellyfin/plugins/BBC Live TV/`, or `/config/plugins/...` in Docker), restart Jellyfin and run **Refresh Guide** (Dashboard > Scheduled Tasks).
 
 ## Build
 

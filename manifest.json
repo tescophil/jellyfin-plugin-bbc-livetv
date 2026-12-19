@@ -1,12 +1,28 @@
 [
   {
     "guid": "fbc49284-c2ba-4dac-856c-6934c7dcf709",
-    "name": "BBC iPlayer Live TV",
+    "name": "BBC Live TV",
     "description": "Adds BBC One, Two, Three, Four, News, Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C to Jellyfin Live TV, with the iPlayer programme guide. The Jellyfin server needs a UK internet connection.",
     "overview": "BBC live TV channels and iPlayer guide in Jellyfin Live TV",
     "owner": "tescophil",
     "category": "LiveTV",
     "versions": [
+      {
+        "version": "1.19.1.0",
+        "changelog": "Renamed to BBC Live TV, with a new logo. The tuner the plugin added before is renamed to BBC Live TV (plugin); no refresh is needed.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.19.1.0_jellyfin-12.zip",
+        "checksum": "492839e070eae7876bc77ec89cde9f29",
+        "timestamp": "2026-12-19T08:46:50Z"
+      },
+      {
+        "version": "1.19.0.0",
+        "changelog": "Renamed to BBC Live TV, with a new logo. The tuner the plugin added before is renamed to BBC Live TV (plugin); no refresh is needed.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.19.0.0_jellyfin-10.11.zip",
+        "checksum": "cc7fca636531899c988947c4db489544",
+        "timestamp": "2026-12-19T08:46:50Z"
+      },
       {
         "version": "1.18.1.0",
         "changelog": "Repackaged channels get .ts addresses, so Jellyfin hands the stream straight to the player as it does Pluto TV's, instead of converting it to its own HLS that LG webOS TVs pause on. Needs Refresh Channels once; Jellyfin sees the channels as new, so favourites and recording timers for them are lost. The tuner's Allow stream sharing is turned on",

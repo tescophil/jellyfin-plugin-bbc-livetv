@@ -209,7 +209,7 @@ public static partial class Feeds
         {
             writer.WriteStartDocument();
             writer.WriteStartElement("tv");
-            writer.WriteAttributeString("generator-info-name", "Jellyfin BBC iPlayer Live TV");
+            writer.WriteAttributeString("generator-info-name", "Jellyfin BBC Live TV");
 
             foreach (var (channel, _) in list)
             {
