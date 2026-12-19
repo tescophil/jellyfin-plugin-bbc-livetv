@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.20.1.0",
+        "changelog": "New 16:9 plugin logo that fits the plugin card without cropping, a matching icon on the settings page, and a shorter description at the top of the settings page.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.20.1.0_jellyfin-12.zip",
+        "checksum": "97412326839fb096bc4c5a74a55e7dfc",
+        "timestamp": "2026-12-19T10:41:16Z"
+      },
+      {
+        "version": "1.20.0.0",
+        "changelog": "New 16:9 plugin logo that fits the plugin card without cropping, a matching icon on the settings page, and a shorter description at the top of the settings page.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.20.0.0_jellyfin-10.11.zip",
+        "checksum": "a148881c1a1ef2164822dc1cc5d7305d",
+        "timestamp": "2026-12-19T10:41:16Z"
+      },
+      {
         "version": "1.19.1.0",
         "changelog": "Renamed to BBC Live TV, with a new logo. The tuner the plugin added before is renamed to BBC Live TV (plugin); no refresh is needed.",
         "targetAbi": "12.0.0.0",

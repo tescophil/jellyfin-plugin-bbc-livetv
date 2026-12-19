@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.png" alt="BBC Live TV for Jellyfin" width="320"></p>
+<p align="center"><img src="docs/logo.png" alt="BBC Live TV for Jellyfin" width="480"></p>
 
 # BBC Live TV for Jellyfin
 
