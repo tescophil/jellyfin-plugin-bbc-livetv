@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/logo.png" alt="BBC Live TV for Jellyfin" width="480"></p>
 
+<p align="center"><a href="https://jellywatch.app/hub/bbc-live-tv"><img src="https://jellywatch.app/hub/bbc-live-tv/badge.svg" alt="Listed on JellyWatch Hub"></a></p>
+
 # BBC Live TV for Jellyfin
 
 A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the programme guide from iPlayer.
