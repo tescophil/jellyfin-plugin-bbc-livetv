@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.25.1.0",
+        "changelog": "Fixed: the Guide settings help text was squashed into a narrow column, one word per line, and ran over the settings below it. The new spacing in 1.24 reused a style name already used for the small checkboxes in the Channels list. It now has a style name of its own.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.25.1.0_jellyfin-12.zip",
+        "checksum": "6098537e3e83a8abb91763fd880f766f",
+        "timestamp": "2026-12-21T07:57:28Z"
+      },
+      {
+        "version": "1.25.0.0",
+        "changelog": "Fixed: the Guide settings help text was squashed into a narrow column, one word per line, and ran over the settings below it. The new spacing in 1.24 reused a style name already used for the small checkboxes in the Channels list. It now has a style name of its own.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.25.0.0_jellyfin-10.11.zip",
+        "checksum": "abb0385f2a6fe493a8dcef7177bb48dc",
+        "timestamp": "2026-12-21T07:57:28Z"
+      },
+      {
         "version": "1.24.1.0",
         "changelog": "Tidier Guide settings: each checkbox has its own space and help text, matching the Pluto TV and Plex TV plugins. Programme pictures now explains why turning it off speeds up Refresh Guide, and the guide refresh option reads: Runs Jellyfin's Refresh Guide task when the plugin Refresh Channels task finishes, so new channels and programmes show up straight away. With this on you do not need your own schedule for it.",
         "targetAbi": "12.0.0.0",
