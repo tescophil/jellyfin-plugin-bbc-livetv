@@ -54,6 +54,8 @@
   <ItemGroup>
     <None Remove="Configuration\*.html" />
     <EmbeddedResource Include="Configuration\*.html" />
+    <!-- Channel logos, written to the data folder and used as programme pictures when those are turned off. -->
+    <EmbeddedResource Include="..\images\channels\*-wide.png" LogicalName="logos.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

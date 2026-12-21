@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.29.1.0",
+        "changelog": "With Programme pictures in the guide turned off, programmes now show their channel's logo instead of a blank card. The logos are built into the plugin and kept as files in Jellyfin's data folder (data/bbclivetv/logos); the guide points each programme at its channel's file, so Jellyfin's Refresh Guide uses it where it is and still downloads nothing per programme. After updating, run Refresh Channels and then Refresh Guide once to fill the pictures in.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.29.1.0_jellyfin-12.zip",
+        "checksum": "c7882c61f890d247e90e1960f25074f0",
+        "timestamp": "2026-12-21T09:49:12Z"
+      },
+      {
+        "version": "1.29.0.0",
+        "changelog": "With Programme pictures in the guide turned off, programmes now show their channel's logo instead of a blank card. The logos are built into the plugin and kept as files in Jellyfin's data folder (data/bbclivetv/logos); the guide points each programme at its channel's file, so Jellyfin's Refresh Guide uses it where it is and still downloads nothing per programme. After updating, run Refresh Channels and then Refresh Guide once to fill the pictures in.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.29.0.0_jellyfin-10.11.zip",
+        "checksum": "301c94f9b9187da1c078cf29792a1cde",
+        "timestamp": "2026-12-21T09:49:12Z"
+      },
+      {
         "version": "1.28.1.0",
         "changelog": "The Refresh Channels progress bar now shows only the plugin's own refresh (stream check and BBC guide fetch). Jellyfin's Refresh Guide task covers every tuner, so it is no longer shown as if it were the BBC refresh; its progress is under Dashboard > Scheduled Tasks.",
         "targetAbi": "12.0.0.0",
