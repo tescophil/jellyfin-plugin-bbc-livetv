@@ -39,6 +39,12 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     /// </summary>
     public static Plugin? Instance { get; private set; }
 
+    /// <summary>
+    /// Gets the folder for the channel logo files (data/bbclivetv/logos). Outside the plugin's install folder,
+    /// whose name changes with every update, so the paths in Jellyfin's guide stay valid.
+    /// </summary>
+    public string LogoFolder => System.IO.Path.Combine(ApplicationPaths.DataPath, "bbclivetv", "logos");
+
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages()
     {

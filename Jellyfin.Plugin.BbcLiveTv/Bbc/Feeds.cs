@@ -290,6 +290,14 @@ public static partial class Feeds
             writer.WriteAttributeString("src", programme.ImageUrl);
             writer.WriteEndElement();
         }
+        else if (!withImages && ChannelLogoFiles.PathFor(channel) is { } logo)
+        {
+            // The channel's logo instead of a blank card. A file path, not a web address, so Jellyfin's
+            // Refresh Guide uses the file where it is and downloads nothing per programme.
+            writer.WriteStartElement("icon");
+            writer.WriteAttributeString("src", logo);
+            writer.WriteEndElement();
+        }
 
         // Lets Jellyfin tell episodes apart, so a series recording doesn't record the same episode twice
         if (!string.IsNullOrEmpty(programme.EpisodeId))
