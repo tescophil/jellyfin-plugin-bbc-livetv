@@ -9,7 +9,8 @@ using MediaBrowser.Model.Tasks;
 namespace Jellyfin.Plugin.BbcLiveTv.ScheduledTasks;
 
 /// <summary>
-/// Keeps the tuner and guide in Live TV, checks which channels stream and which are duplicates, then (when
+/// Keeps the tuner and guide in Live TV, checks which channels stream and which are duplicates, fetches and saves the
+/// guide, then (when
 /// "Refresh Jellyfin's guide after each channel refresh" is on) sends Jellyfin the channel list and guide again.
 /// Runs at startup and every day at 3am, like the Pluto TV and Plex TV plugins' refresh tasks.
 /// </summary>
@@ -17,14 +18,17 @@ public class RefreshTask : IScheduledTask
 {
     private readonly LiveTvRegistration _registration;
     private readonly DuplicateCheck _duplicates;
+    private readonly GuideStore _guide;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RefreshTask"/> class.
     /// </summary>
     /// <param name="registration">The Live TV registration.</param>
     /// <param name="duplicates">The duplicate check.</param>
-    public RefreshTask(LiveTvRegistration registration, DuplicateCheck duplicates)
+    /// <param name="guide">The saved guide.</param>
+    public RefreshTask(LiveTvRegistration registration, DuplicateCheck duplicates, GuideStore guide)
     {
+        _guide = guide;
         _registration = registration;
         _duplicates = duplicates;
     }
@@ -37,7 +41,7 @@ public class RefreshTask : IScheduledTask
 
     /// <inheritdoc />
     public string Description =>
-        "Checks that each BBC channel is streaming, leaves out channels another tuner already has, then refreshes Jellyfin's channels and guide.";
+        "Checks that each BBC channel is streaming, leaves out channels another tuner already has, fetches the guide, then refreshes Jellyfin's channels and guide.";
 
     /// <inheritdoc />
     public string Category => "Live TV";
@@ -53,11 +57,16 @@ public class RefreshTask : IScheduledTask
         progress.Report(10);
 
         await _duplicates.Start().WaitAsync(cancellationToken).ConfigureAwait(false);
-        progress.Report(80);
+        progress.Report(40);
 
-        if (Plugin.Instance?.Configuration.RefreshJellyfinGuide != true)
+        // Fetch the guide now and save it, so Jellyfin's guide.xml request is answered from the saved copy
+        var config = Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
+        await _guide.UpdateAsync(config, new Scaled(progress, 40, 0.55), cancellationToken).ConfigureAwait(false);
+        progress.Report(95);
+
+        if (!config.RefreshJellyfinGuide)
         {
-            Activity.Add(ActivityKind.Refresh, "Scheduled channel refresh: streams and duplicates checked; Jellyfin's guide left alone (the setting is off)");
+            Activity.Add(ActivityKind.Refresh, "Scheduled channel refresh: streams and duplicates checked and the guide saved; Jellyfin's guide left alone (the setting is off)");
         }
         else if (_registration.RefreshGuideFromTask())
         {
@@ -80,5 +89,22 @@ public class RefreshTask : IScheduledTask
             Type = TaskTriggerInfoType.DailyTrigger,
             TimeOfDayTicks = TimeSpan.FromHours(3).Ticks
         };
+    }
+
+    /// <summary>Reports a stage's 0-100 progress as its share of the whole task.</summary>
+    private sealed class Scaled : IProgress<double>
+    {
+        private readonly IProgress<double> _inner;
+        private readonly double _start;
+        private readonly double _share;
+
+        public Scaled(IProgress<double> inner, double start, double share)
+        {
+            _inner = inner;
+            _start = start;
+            _share = share;
+        }
+
+        public void Report(double value) => _inner.Report(_start + (value * _share));
     }
 }

@@ -44,6 +44,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private readonly ITaskManager _taskManager;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly DuplicateCheck _duplicates;
+    private readonly GuideStore _guide;
     private readonly ILogger<LiveTvRegistration> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private CancellationTokenRegistration _startedRegistration;
@@ -51,6 +52,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private GuideSettings? _applied;
     private bool _refreshQueuedByUs;
     private bool _refreshRunningByUs;
+    private volatile bool _fetchingForRefresh;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LiveTvRegistration"/> class.
@@ -63,6 +65,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// <param name="taskManager">Instance of the <see cref="ITaskManager"/> interface.</param>
     /// <param name="lifetime">Instance of the <see cref="IHostApplicationLifetime"/> interface.</param>
     /// <param name="duplicates">The duplicate check.</param>
+    /// <param name="guide">The saved guide.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{LiveTvRegistration}"/> interface.</param>
     public LiveTvRegistration(
         ITunerHostManager tunerHostManager,
@@ -73,8 +76,10 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         ITaskManager taskManager,
         IHostApplicationLifetime lifetime,
         DuplicateCheck duplicates,
+        GuideStore guide,
         ILogger<LiveTvRegistration> logger)
     {
+        _guide = guide;
         _duplicates = duplicates;
         _tunerHostManager = tunerHostManager;
         _listingsManager = listingsManager;
@@ -360,29 +365,55 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// <returns>Whether it's running, and how far it has got (percent).</returns>
     public (bool Running, double? Progress, bool ByPlugin) GuideRefreshState()
     {
+        // Refresh Channels first fetches the guide from the BBC (about the first fifth), then runs Refresh Guide
+        if (_fetchingForRefresh)
+        {
+            return (true, _guide.Progress * 0.2, true);
+        }
+
         var task = FindRefreshGuideTask();
-        return task is null ? (false, null, false) : (task.State != TaskState.Idle, task.CurrentProgress, _refreshRunningByUs || _refreshQueuedByUs);
+        return task is null ? (false, null, false) : (task.State != TaskState.Idle, task.CurrentProgress is { } p ? 20 + (p * 0.8) : null, _refreshRunningByUs || _refreshQueuedByUs);
     }
 
     /// <summary>
-    /// Fetches the guide from the BBC again and runs Jellyfin's Refresh Guide task.
+    /// Fetches and saves the guide from the BBC again, then runs Jellyfin's Refresh Guide task, in the background.
     /// </summary>
     /// <returns><c>false</c> if a refresh is already running.</returns>
     public bool RefreshGuideNow()
     {
-        if (GuideRefreshState().Running)
+        if (GuideRefreshState().Running || Plugin.Instance?.Configuration is not { } config)
         {
             return false;
         }
 
-        var config = Plugin.Instance?.Configuration;
-        if (!string.IsNullOrEmpty(config?.ListingsProviderId))
-        {
-            DropCachedGuide(config.ListingsProviderId);
-        }
-
+        _fetchingForRefresh = true;
         Activity.Add(ActivityKind.Refresh, "Refresh Channels started from the status page");
-        RefreshGuide();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _guide.UpdateAsync(config, null, _lifetime.ApplicationStopping).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Jellyfin still gets the channel list, and the guide saved last time
+                _logger.LogWarning(ex, "BBC Live TV: couldn't fetch the guide for Refresh Channels");
+                Activity.Add(ActivityKind.Warning, "Couldn't fetch the guide, so Jellyfin gets the one saved last time: " + ex.Message);
+            }
+            catch (OperationCanceledException)
+            {
+                _fetchingForRefresh = false;
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(config.ListingsProviderId))
+            {
+                DropCachedGuide(config.ListingsProviderId);
+            }
+
+            RefreshGuide();
+            _fetchingForRefresh = false;
+        });
         return true;
     }
 
