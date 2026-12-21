@@ -325,7 +325,7 @@
 
                 <div class="bbc-card bbc-runbar">
                     <div id="summaryLine" class="bbc-sub bbc-runline"></div>
-                    <button id="btnRefresh" is="emby-button" type="button" class="raised button-submit bbc-refresh" title="Fetch the guide from iPlayer, then send Jellyfin the channel list and guide again (runs Jellyfin's Refresh Guide task)">
+                    <button id="btnRefresh" is="emby-button" type="button" class="raised button-submit bbc-refresh" title="Runs the plugin's refresh task: checks the streams, fetches the guide from iPlayer, then runs Jellyfin's Refresh Guide task if that is turned on in Settings">
                         <span class="material-icons refresh" aria-hidden="true"></span><span>Refresh Channels</span>
                     </button>
                     <div id="progressBox" class="bbc-progress" style="display:none">
@@ -994,8 +994,8 @@
                 var pending = r.PendingChanges || [];
                 el('pendingBox').style.display = pending.length ? '' : 'none';
                 el('pendingTitle').textContent = pending.length === 1
-                    ? 'There is 1 pending change. Click Refresh Channels to send it to Jellyfin.'
-                    : 'There are ' + pending.length + ' pending changes. Click Refresh Channels to send them to Jellyfin.';
+                    ? 'There is 1 pending change. It reaches Jellyfin at its next Refresh Guide (Refresh Channels runs one when that is turned on in Settings).'
+                    : 'There are ' + pending.length + ' pending changes. They reach Jellyfin at its next Refresh Guide (Refresh Channels runs one when that is turned on in Settings).';
                 var ul = el('pendingList');
                 ul.innerHTML = '';
                 pending.slice(-8).forEach(function (p) { ul.appendChild(make('li', null, p)); });
@@ -1005,7 +1005,7 @@
                 if (r.GuideRefreshing) {
                     el('progressBox').style.display = '';
                     el('progressFill').style.width = p + '%';
-                    el('progressText').textContent = (r.GuideRefreshByPlugin ? 'Refreshing channels' : "Jellyfin's Refresh Guide task is running, started outside this plugin (another Live TV plugin, Jellyfin's schedule or the dashboard)") + ' - ' + p + '%';
+                    el('progressText').textContent = (r.GuideRefreshByPlugin ? 'Refreshing channels' : "Jellyfin's Refresh Guide task is running, started outside this plugin (another Live TV plugin, Jellyfin's schedule or the dashboard)") + ' - ' + p + '%' + (r.GuideStage ? ' - ' + r.GuideStage : '');
                     el('btnRefresh').disabled = true;
                     if (!refreshPoll) { refreshPoll = setInterval(refresh, 2000); }
                 } else {

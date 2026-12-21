@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.27.1.0",
+        "changelog": "Refresh Channels now runs the plugin's own refresh task, like the Pluto TV and Plex TV buttons, and only runs Jellyfin's Refresh Guide when 'Refresh Jellyfin's guide after each channel refresh' is on (it used to run it every time). The progress bar only goes forward: Jellyfin's Refresh Guide reports 0-100% three times (loading every tuner's guide, then removing old channels, then old programmes), which made it jump back near the end. The bar also says which stage it is on.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.27.1.0_jellyfin-12.zip",
+        "checksum": "5f5e04119d92acafad3d6b928d3de054",
+        "timestamp": "2026-12-21T08:42:10Z"
+      },
+      {
+        "version": "1.27.0.0",
+        "changelog": "Refresh Channels now runs the plugin's own refresh task, like the Pluto TV and Plex TV buttons, and only runs Jellyfin's Refresh Guide when 'Refresh Jellyfin's guide after each channel refresh' is on (it used to run it every time). The progress bar only goes forward: Jellyfin's Refresh Guide reports 0-100% three times (loading every tuner's guide, then removing old channels, then old programmes), which made it jump back near the end. The bar also says which stage it is on.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.27.0.0_jellyfin-10.11.zip",
+        "checksum": "8178772eb780ec50e43522e320c5c0a8",
+        "timestamp": "2026-12-21T08:42:10Z"
+      },
+      {
         "version": "1.26.1.0",
         "changelog": "The guide now works like the Pluto TV and Plex TV plugins: it is fetched from iPlayer and saved during the channel refresh (the daily task or Refresh Channels), using the guide hours set at that time, and Jellyfin's guide request is answered from the saved copy. The saved guide survives a restart; a channel missing from it is fetched when Jellyfin asks.",
         "targetAbi": "12.0.0.0",
