@@ -44,7 +44,6 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private readonly ITaskManager _taskManager;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly DuplicateCheck _duplicates;
-    private readonly GuideStore _guide;
     private readonly ILogger<LiveTvRegistration> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private readonly RefreshProgress _progress = new();
@@ -53,7 +52,6 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private GuideSettings? _applied;
     private bool _refreshQueuedByUs;
     private bool _refreshRunningByUs;
-    private volatile bool _fetchingForRefresh;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LiveTvRegistration"/> class.
@@ -66,7 +64,6 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// <param name="taskManager">Instance of the <see cref="ITaskManager"/> interface.</param>
     /// <param name="lifetime">Instance of the <see cref="IHostApplicationLifetime"/> interface.</param>
     /// <param name="duplicates">The duplicate check.</param>
-    /// <param name="guide">The saved guide.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{LiveTvRegistration}"/> interface.</param>
     public LiveTvRegistration(
         ITunerHostManager tunerHostManager,
@@ -77,10 +74,8 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         ITaskManager taskManager,
         IHostApplicationLifetime lifetime,
         DuplicateCheck duplicates,
-        GuideStore guide,
         ILogger<LiveTvRegistration> logger)
     {
-        _guide = guide;
         _duplicates = duplicates;
         _tunerHostManager = tunerHostManager;
         _listingsManager = listingsManager;
@@ -361,15 +356,18 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Gets how far Refresh Channels (or a Refresh Guide started elsewhere) has got, as one bar that only goes forward.
+    /// Gets how far Refresh Channels (the plugin's refresh task, then Jellyfin's Refresh Guide when the setting is on)
+    /// has got, as one bar that only goes forward.
     /// </summary>
     /// <returns>Whether it's running, how far it has got (percent), whether the plugin started it, and what's happening.</returns>
     public (bool Running, double? Progress, bool ByPlugin, string? Stage) GuideRefreshState()
     {
-        // Refresh Channels first fetches the guide from the BBC (the first fifth of the bar), then runs Refresh Guide
-        if (_fetchingForRefresh)
+        // The plugin's own task: checks streams and duplicates and fetches the BBC guide
+        var ours = FindPluginRefreshTask();
+        if (ours is not null && ours.State != TaskState.Idle)
         {
-            var (percent, stage) = _progress.Fetching(_guide.Progress);
+            var share = Plugin.Instance?.Configuration.RefreshJellyfinGuide == true ? RefreshProgress.FetchShare : 100;
+            var (percent, stage) = _progress.Plugin(ours.CurrentProgress ?? 0, share);
             return (true, percent, true, stage);
         }
 
@@ -382,7 +380,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         var byPlugin = _refreshRunningByUs || _refreshQueuedByUs;
         if (task.State == TaskState.Idle)
         {
-            // Queued by Refresh Channels and about to start: hold the bar where the fetch left it
+            // Queued by the plugin's task and about to start: hold the bar where the task left it
             return _refreshQueuedByUs ? (true, _progress.Current, true, "Waiting for Jellyfin's Refresh Guide task to start") : (false, null, false, null);
         }
 
@@ -396,45 +394,22 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Fetches and saves the guide from the BBC again, then runs Jellyfin's Refresh Guide task, in the background.
+    /// Runs the plugin's refresh task (Refresh BBC Live TV channels and check streams), as the Pluto TV and Plex TV
+    /// plugins' Refresh buttons do. It only runs Jellyfin's Refresh Guide task when "Refresh Jellyfin's guide after
+    /// each channel refresh" is on.
     /// </summary>
     /// <returns><c>false</c> if a refresh is already running.</returns>
     public bool RefreshGuideNow()
     {
-        if (GuideRefreshState().Running || Plugin.Instance?.Configuration is not { } config)
+        var ours = FindPluginRefreshTask();
+        if (ours is null || GuideRefreshState().Running)
         {
             return false;
         }
 
         _progress.Reset();
-        _fetchingForRefresh = true;
         Activity.Add(ActivityKind.Refresh, "Refresh Channels started from the status page");
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await _guide.UpdateAsync(config, null, _lifetime.ApplicationStopping).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // Jellyfin still gets the channel list, and the guide saved last time
-                _logger.LogWarning(ex, "BBC Live TV: couldn't fetch the guide for Refresh Channels");
-                Activity.Add(ActivityKind.Warning, "Couldn't fetch the guide, so Jellyfin gets the one saved last time: " + ex.Message);
-            }
-            catch (OperationCanceledException)
-            {
-                _fetchingForRefresh = false;
-                return;
-            }
-
-            if (!string.IsNullOrEmpty(config.ListingsProviderId))
-            {
-                DropCachedGuide(config.ListingsProviderId);
-            }
-
-            RefreshGuide();
-            _fetchingForRefresh = false;
-        });
+        _taskManager.QueueScheduledTask(ours.ScheduledTask, new TaskOptions());
         return true;
     }
 
@@ -473,6 +448,9 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             File.Delete(cached);
         }
     }
+
+    private IScheduledTaskWorker? FindPluginRefreshTask()
+        => _taskManager.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, ScheduledTasks.RefreshTask.TaskKey, StringComparison.Ordinal));
 
     private IScheduledTaskWorker? FindRefreshGuideTask()
         => _taskManager.ScheduledTasks.FirstOrDefault(t => string.Equals(t.ScheduledTask.Key, "RefreshGuide", StringComparison.Ordinal));

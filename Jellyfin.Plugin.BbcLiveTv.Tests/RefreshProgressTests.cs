@@ -10,8 +10,8 @@ public class RefreshProgressTests
     {
         var progress = new RefreshProgress();
         progress.Reset();
-        Assert.Equal(10, progress.Fetching(50).Percent);
-        Assert.Equal(20, progress.Fetching(100).Percent);
+        Assert.Equal(10, progress.Plugin(50).Percent);
+        Assert.Equal(20, progress.Plugin(100).Percent);
         progress.JellyfinStarted(true);
 
         // Jellyfin's own figure: loading 0-100, then removing channels 0-100, then removing programmes 0-100
@@ -35,5 +35,13 @@ public class RefreshProgressTests
         progress.JellyfinStarted(false);
         Assert.Equal(45, progress.Jellyfin(50).Percent);
         Assert.Equal("Jellyfin is loading the channels and programmes of all its tuners", progress.Jellyfin(60).Stage);
+    }
+
+    [Fact]
+    public void ThePluginTaskHasTheWholeBarWhenJellyfinsGuideIsLeftAlone()
+    {
+        var progress = new RefreshProgress();
+        Assert.Equal(50, progress.Plugin(50, 100).Percent);
+        Assert.Equal(100, progress.Plugin(100, 100).Percent);
     }
 }

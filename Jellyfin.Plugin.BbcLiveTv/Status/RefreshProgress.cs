@@ -71,16 +71,17 @@ public sealed class RefreshProgress
     }
 
     /// <summary>
-    /// Gets the bar while the plugin fetches the BBC guide.
+    /// Gets the bar while the plugin's own refresh task runs (stream and duplicate check, BBC guide fetch).
     /// </summary>
-    /// <param name="fetchPercent">How far the fetch has got, 0 to 100.</param>
+    /// <param name="taskPercent">How far the task has got, 0 to 100.</param>
+    /// <param name="share">The share of the bar the task has: all of it when Jellyfin's Refresh Guide won't follow.</param>
     /// <returns>The bar's percent and what is happening.</returns>
-    public (double Percent, string Stage) Fetching(double fetchPercent)
+    public (double Percent, string Stage) Plugin(double taskPercent, double share = FetchShare)
     {
         lock (_lock)
         {
-            _shown = Math.Max(_shown, Math.Clamp(fetchPercent, 0, 100) * FetchShare / 100);
-            return (_shown, "Fetching the BBC guide");
+            _shown = Math.Max(_shown, Math.Clamp(taskPercent, 0, 100) * share / 100);
+            return (_shown, "Checking the streams and fetching the BBC guide");
         }
     }
 

@@ -9,19 +9,19 @@
     "versions": [
       {
         "version": "1.27.1.0",
-        "changelog": "Refresh Channels shows one progress bar that only goes forward. Jellyfin's Refresh Guide task reports 0-100% three times (loading every tuner's guide, then removing old channels, then old programmes), which made the bar jump back to the start near the end. The bar now also says which stage Jellyfin is on.",
+        "changelog": "Refresh Channels now runs the plugin's own refresh task, like the Pluto TV and Plex TV buttons, and only runs Jellyfin's Refresh Guide when 'Refresh Jellyfin's guide after each channel refresh' is on (it used to run it every time). The progress bar only goes forward: Jellyfin's Refresh Guide reports 0-100% three times (loading every tuner's guide, then removing old channels, then old programmes), which made it jump back near the end. The bar also says which stage it is on.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.27.1.0_jellyfin-12.zip",
-        "checksum": "8a2c37e47b94541ca949e5e50c0fc419",
-        "timestamp": "2026-12-21T08:36:51Z"
+        "checksum": "5f5e04119d92acafad3d6b928d3de054",
+        "timestamp": "2026-12-21T08:42:10Z"
       },
       {
         "version": "1.27.0.0",
-        "changelog": "Refresh Channels shows one progress bar that only goes forward. Jellyfin's Refresh Guide task reports 0-100% three times (loading every tuner's guide, then removing old channels, then old programmes), which made the bar jump back to the start near the end. The bar now also says which stage Jellyfin is on.",
+        "changelog": "Refresh Channels now runs the plugin's own refresh task, like the Pluto TV and Plex TV buttons, and only runs Jellyfin's Refresh Guide when 'Refresh Jellyfin's guide after each channel refresh' is on (it used to run it every time). The progress bar only goes forward: Jellyfin's Refresh Guide reports 0-100% three times (loading every tuner's guide, then removing old channels, then old programmes), which made it jump back near the end. The bar also says which stage it is on.",
         "targetAbi": "10.11.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.27.0.0_jellyfin-10.11.zip",
-        "checksum": "0c51968920b3839838e92b8fdbecb189",
-        "timestamp": "2026-12-21T08:36:51Z"
+        "checksum": "8178772eb780ec50e43522e320c5c0a8",
+        "timestamp": "2026-12-21T08:42:10Z"
       },
       {
         "version": "1.26.1.0",

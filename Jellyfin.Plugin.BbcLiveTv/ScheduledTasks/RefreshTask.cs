@@ -16,6 +16,11 @@ namespace Jellyfin.Plugin.BbcLiveTv.ScheduledTasks;
 /// </summary>
 public class RefreshTask : IScheduledTask
 {
+    /// <summary>
+    /// The task's key.
+    /// </summary>
+    public const string TaskKey = "BbcLiveTvRefresh";
+
     private readonly LiveTvRegistration _registration;
     private readonly DuplicateCheck _duplicates;
     private readonly GuideStore _guide;
@@ -37,7 +42,7 @@ public class RefreshTask : IScheduledTask
     public string Name => "Refresh BBC Live TV channels and check streams";
 
     /// <inheritdoc />
-    public string Key => "BbcLiveTvRefresh";
+    public string Key => TaskKey;
 
     /// <inheritdoc />
     public string Description =>
