@@ -325,7 +325,7 @@
 
                 <div class="bbc-card bbc-runbar">
                     <div id="summaryLine" class="bbc-sub bbc-runline"></div>
-                    <button id="btnRefresh" is="emby-button" type="button" class="raised button-submit bbc-refresh" title="Runs the plugin's refresh task: checks the streams, fetches the guide from iPlayer, then runs Jellyfin's Refresh Guide task if that is turned on in Settings">
+                    <button id="btnRefresh" is="emby-button" type="button" class="raised button-submit bbc-refresh" title="Runs the plugin's refresh task: checks the streams and fetches the guide from iPlayer, then starts Jellyfin's Refresh Guide task if that is turned on in Settings (its progress is under Dashboard &gt; Scheduled Tasks)">
                         <span class="material-icons refresh" aria-hidden="true"></span><span>Refresh Channels</span>
                     </button>
                     <div id="progressBox" class="bbc-progress" style="display:none">
@@ -1005,7 +1005,7 @@
                 if (r.GuideRefreshing) {
                     el('progressBox').style.display = '';
                     el('progressFill').style.width = p + '%';
-                    el('progressText').textContent = (r.GuideRefreshByPlugin ? 'Refreshing channels' : "Jellyfin's Refresh Guide task is running, started outside this plugin (another Live TV plugin, Jellyfin's schedule or the dashboard)") + ' - ' + p + '%' + (r.GuideStage ? ' - ' + r.GuideStage : '');
+                    el('progressText').textContent = 'Refreshing channels - ' + p + '%' + (r.GuideStage ? ' - ' + r.GuideStage : '');
                     el('btnRefresh').disabled = true;
                     if (!refreshPoll) { refreshPoll = setInterval(refresh, 2000); }
                 } else {
