@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.28.1.0",
+        "changelog": "The Refresh Channels progress bar now shows only the plugin's own refresh (stream check and BBC guide fetch). Jellyfin's Refresh Guide task covers every tuner, so it is no longer shown as if it were the BBC refresh; its progress is under Dashboard > Scheduled Tasks.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.28.1.0_jellyfin-12.zip",
+        "checksum": "8cd847945837743f5c2932f69b8ec867",
+        "timestamp": "2026-12-21T09:06:43Z"
+      },
+      {
+        "version": "1.28.0.0",
+        "changelog": "The Refresh Channels progress bar now shows only the plugin's own refresh (stream check and BBC guide fetch). Jellyfin's Refresh Guide task covers every tuner, so it is no longer shown as if it were the BBC refresh; its progress is under Dashboard > Scheduled Tasks.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.28.0.0_jellyfin-10.11.zip",
+        "checksum": "4419e887257bced798f26ce822738392",
+        "timestamp": "2026-12-21T09:06:43Z"
+      },
+      {
         "version": "1.27.1.0",
         "changelog": "Refresh Channels now runs the plugin's own refresh task, like the Pluto TV and Plex TV buttons, and only runs Jellyfin's Refresh Guide when 'Refresh Jellyfin's guide after each channel refresh' is on (it used to run it every time). The progress bar only goes forward: Jellyfin's Refresh Guide reports 0-100% three times (loading every tuner's guide, then removing old channels, then old programmes), which made it jump back near the end. The bar also says which stage it is on.",
         "targetAbi": "12.0.0.0",
