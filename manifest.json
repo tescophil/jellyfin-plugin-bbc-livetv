@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.30.1.0",
+        "changelog": "Channel logos used as programme pictures now all look alike, matching the Plex TV and Pluto TV plugins: each logo is put on its own 16:9 picture with a plain background and an even margin, scaled to fit, so no logo is cropped or runs to the edges of the card. Run Refresh Channels and then Refresh Guide once after updating to switch to the new pictures.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.30.1.0_jellyfin-12.zip",
+        "checksum": "318fa9d36f60cef7aab955ebb35b1023",
+        "timestamp": "2026-12-21T11:10:18Z"
+      },
+      {
+        "version": "1.30.0.0",
+        "changelog": "Channel logos used as programme pictures now all look alike, matching the Plex TV and Pluto TV plugins: each logo is put on its own 16:9 picture with a plain background and an even margin, scaled to fit, so no logo is cropped or runs to the edges of the card. Run Refresh Channels and then Refresh Guide once after updating to switch to the new pictures.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.30.0.0_jellyfin-10.11.zip",
+        "checksum": "2528e36ead86c2e6211164880c80f875",
+        "timestamp": "2026-12-21T11:10:18Z"
+      },
+      {
         "version": "1.29.1.0",
         "changelog": "With Programme pictures in the guide turned off, programmes now show their channel's logo instead of a blank card. The logos are built into the plugin and kept as files in Jellyfin's data folder (data/bbclivetv/logos); the guide points each programme at its channel's file, so Jellyfin's Refresh Guide uses it where it is and still downloads nothing per programme. After updating, run Refresh Channels and then Refresh Guide once to fill the pictures in.",
         "targetAbi": "12.0.0.0",

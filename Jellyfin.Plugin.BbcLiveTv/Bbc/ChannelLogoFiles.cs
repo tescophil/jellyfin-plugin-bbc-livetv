@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.IO;
 
 namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
@@ -11,7 +12,8 @@ namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 /// The guide gives programmes the logo's file path, not a web address. Jellyfin's Refresh Guide downloads and saves
 /// a copy of every programme picture that is a web address (one per programme, even when they all share one
 /// address), which is what made it slow. A picture that is a file path is used where it is, so Refresh Guide
-/// downloads nothing. The logos are built into the plugin, so nothing is downloaded here either.
+/// downloads nothing. The logos are built into the plugin, so nothing is downloaded here either. Each is saved on a
+/// 16:9 card with a margin (<see cref="LogoCanvas"/>), so it isn't cropped or run to the card's edges.
 /// </para>
 /// </summary>
 public static class ChannelLogoFiles
@@ -37,27 +39,37 @@ public static class ChannelLogoFiles
 
     private static string? Write(string folder, string logo)
     {
-        using var resource = typeof(ChannelLogoFiles).Assembly.GetManifestResourceStream("logos." + logo);
-        if (resource is null)
+        byte[] bytes;
+        using (var resource = typeof(ChannelLogoFiles).Assembly.GetManifestResourceStream("logos." + logo))
         {
-            return null;
+            if (resource is null)
+            {
+                return null;
+            }
+
+            using var buffer = new MemoryStream();
+            resource.CopyTo(buffer);
+            bytes = buffer.ToArray();
         }
+
+        // On a 16:9 card with a margin, like the Plex TV and Pluto TV plugins (see LogoCanvas). The card's version is
+        // in the file name so Jellyfin loads a new look as a new picture.
+        var card = LogoCanvas.Render(bytes);
+        var name = card is null
+            ? logo
+            : string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileNameWithoutExtension(logo)}-card{LogoCanvas.Version}.png");
 
         try
         {
-            var path = Path.Combine(folder, logo);
-            if (File.Exists(path) && new FileInfo(path).Length == resource.Length)
+            var path = Path.Combine(folder, name);
+            if (File.Exists(path))
             {
                 return path;
             }
 
             Directory.CreateDirectory(folder);
             var temp = path + ".tmp";
-            using (var file = File.Create(temp))
-            {
-                resource.CopyTo(file);
-            }
-
+            File.WriteAllBytes(temp, card ?? bytes);
             File.Move(temp, path, true);
             return path;
         }
