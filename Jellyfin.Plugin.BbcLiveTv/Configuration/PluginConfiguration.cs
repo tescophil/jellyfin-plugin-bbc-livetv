@@ -83,6 +83,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool EnableProgrammeImages { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the plugin's daily channel refresh task also runs Jellyfin's Refresh
+    /// Guide task, so channel and guide changes reach Live TV without clicking Refresh Channels.
+    /// </summary>
+    public bool RefreshJellyfinGuide { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether channels a higher-priority tuner already has working are left out
     /// (the duplicate check shared with the Pluto TV and Plex TV plugins).
     /// </summary>

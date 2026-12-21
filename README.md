@@ -13,7 +13,7 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 - **The BBC's live channels in Jellyfin Live TV:** BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C, plus BBC One Scotland, Wales and Northern Ireland and BBC Two Wales and Northern Ireland. All of them are on by default, and you can turn any of them off in the Channels tab.
 - **The iPlayer programme guide** with titles, episode titles, synopses, categories, programme images, series and episode numbers, and repeat flags. It covers 28 hours by default, and you can change that.
 - **Recording with Jellyfin's own DVR**, either one-off or as a series. The channels come from an ordinary M3U tuner and XMLTV guide.
-- **No setup.** The plugin adds its tuner and guide to Live TV by itself, and keeps them up to date. It never refreshes on its own, not even after an update: changes wait until you click **Refresh Channels**, so you can make several at once.
+- **No setup.** The plugin adds its tuner and guide to Live TV by itself, and keeps them up to date. Like the Pluto TV and Plex TV plugins, it has a scheduled task, **Refresh BBC Live TV channels and check streams**, that runs at startup and every day at 3am. It checks the streams and duplicates and then, with **Refresh Jellyfin's guide after each channel refresh** on (the default), runs Jellyfin's Refresh Guide task so the new guide and any pending changes reach Live TV. Turn that setting off and changes wait until you click **Refresh Channels**.
 - **Channel numbers:** optional. Use the BBC's own Freeview numbers or number the channels 1, 2, 3 in alphabetical order, add an offset, or give any channel its own number.
 - **Duplicate check** shared with the Pluto TV and Plex TV plugins, so a channel isn't listed twice in Live TV. See [Duplicates](#duplicates).
 - **Channel logos** sized to sit in proportion with other channels, both in the guide and on channel cards.
@@ -62,7 +62,7 @@ The plugin serves three things from Jellyfin itself, protected by a key it makes
 - `/BbcLiveTv/guide.xml`: the programme guide in XMLTV, read from iPlayer's schedules (`ibl.api.bbc.co.uk/ibl/v1/channels/<id>/schedule/<date>`).
 - `/BbcLiveTv/stream/<channel>.m3u8`: a channel's stream. The plugin asks the BBC's media selector (`open.live.bbc.co.uk/mediaselector/6/.../mediaset/iptv-all/vpid/<vpid>/format/json`) for the channel's HLS streams. It takes the first CDN that answers, picks the best variant (or the best under the quality cap), and, with **Repackage streams** on (the default), copies that stream into one continuous MPEG-TS stream with Jellyfin's own ffmpeg (no re-encoding), the way the Pluto TV plugin does. Those channels have `/BbcLiveTv/live/<channel>.ts` addresses, so Jellyfin can hand the stream straight to the player instead of remuxing it to its own HLS. Some TVs, such as LG webOS, pause just after a channel starts when they play Jellyfin's HLS. With it off, Jellyfin gets a playlist that points straight at the BBC.
 
-On start-up the plugin adds a tuner called **BBC Live TV (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Changes to the settings and the channel list wait for **Refresh Channels**. The Settings tab shows both URLs in case you ever want to add them by hand.
+On start-up the plugin adds a tuner called **BBC Live TV (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Changes to the settings and the channel list wait for **Refresh Channels** or the daily channel refresh. The Settings tab shows both URLs in case you ever want to add them by hand.
 
 Jellyfin plays and records the channels like any other tuner channel. The status page reads Jellyfin's sessions and DVR timers to see who's watching and what's recording. It finds the CPU use of each channel from the ffmpeg processes that are reading that channel's stream address.
 
@@ -75,11 +75,11 @@ The **Settings** tab of the status page (shown with **Show advanced**) has:
   - **Sequential channel numbers:** numbers the channels that are turned on 1, 2, 3 and so on, in alphabetical order.
 
   **Offset** is added to every number in the chosen scheme. For example, 500 puts the BBC channels after another tuner's. A number set by hand in the Channels tab replaces the scheme's number, and the offset isn't added to it.
-- **Guide:** how many hours ahead the guide goes, 28 by default. Set it to 0 to load everything iPlayer has, which is about a week. Jellyfin's own **Dashboard > Live TV > Guide data days** setting still applies as an upper limit. You can also turn programme images in the guide on or off here.
+- **Guide:** how many hours ahead the guide goes, 28 by default. Set it to 0 to load everything iPlayer has, which is about a week. Jellyfin's own **Dashboard > Live TV > Guide data days** setting still applies as an upper limit. You can also turn programme images in the guide on or off here, and choose whether the daily channel refresh also runs Jellyfin's Refresh Guide task (**Refresh Jellyfin's guide after each channel refresh**, on by default).
 - **Streams:** caps the stream quality, and turns stream repackaging on or off.
 - **Live TV setup:** the tuner and guide URLs, in case you ever need to add them by hand.
 
-Turn channels on and off in the Channels tab. Nothing refreshes automatically. Settings changes that affect the channels or guide, and changes in the Channels tab, are listed as pending changes in the Channels tab until you click **Refresh Channels**. Jellyfin's own scheduled Refresh Guide task also picks them up. Stream quality applies to the next stream opened.
+Turn channels on and off in the Channels tab. Settings changes that affect the channels or guide, and changes in the Channels tab, are listed as pending changes in the Channels tab until you click **Refresh Channels**. The plugin's daily channel refresh (when **Refresh Jellyfin's guide after each channel refresh** is on) and Jellyfin's own Refresh Guide task also pick them up. The schedule can be changed under **Dashboard > Scheduled Tasks**. Stream quality applies to the next stream opened.
 
 ## Install
 

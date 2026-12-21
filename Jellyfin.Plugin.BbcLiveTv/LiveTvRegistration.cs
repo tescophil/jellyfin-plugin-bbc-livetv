@@ -387,6 +387,30 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     }
 
     /// <summary>
+    /// Fetches the guide from the BBC again and runs Jellyfin's Refresh Guide task, for the plugin's scheduled
+    /// channel refresh. A Refresh Guide already running is restarted, so it reads the new guide.
+    /// </summary>
+    /// <returns><c>false</c> if the guide isn't in Live TV or Jellyfin's Refresh Guide task wasn't found.</returns>
+    public bool RefreshGuideFromTask()
+    {
+        var config = Plugin.Instance?.Configuration;
+        var task = FindRefreshGuideTask();
+        if (string.IsNullOrEmpty(config?.ListingsProviderId) || task is null)
+        {
+            return false;
+        }
+
+        DropCachedGuide(config.ListingsProviderId);
+        if (task.State != TaskState.Idle)
+        {
+            _taskManager.Cancel(task);
+        }
+
+        RefreshGuide();
+        return true;
+    }
+
+    /// <summary>
     /// Jellyfin keeps a downloaded XMLTV guide for an hour, so drop it to fetch the guide again now.
     /// </summary>
     private void DropCachedGuide(string listingsId)

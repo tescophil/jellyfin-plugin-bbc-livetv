@@ -417,6 +417,12 @@
                         <div class="fieldDescription">How many hours ahead the guide shows. 0 loads everything iPlayer has, which is about 7 days (168 hours).</div>
                     </div>
                     <label class="emby-checkbox-label"><input id="EnableProgrammeImages" type="checkbox" is="emby-checkbox" /><span>Show programme images in the guide</span></label>
+                    <label class="emby-checkbox-label"><input id="RefreshJellyfinGuide" type="checkbox" is="emby-checkbox" /><span>Refresh Jellyfin's guide after each channel refresh (recommended)</span></label>
+                    <div class="fieldDescription">
+                        The plugin's <b>Refresh BBC Live TV channels and check streams</b> task (Dashboard &gt; Scheduled Tasks) runs at startup and every day at 3am.
+                        With this on it then runs Jellyfin's <b>Refresh Guide</b> task, so the new guide and any pending changes reach Live TV without clicking Refresh Channels.
+                        Turn it off to have the task only check the streams and duplicates, and leave changes waiting for Refresh Channels.
+                    </div>
                 </fieldset>
                 <fieldset class="verticalSection">
                     <legend>Streams</legend>
@@ -438,7 +444,7 @@
                     <legend>Live TV setup</legend>
                     <div class="fieldDescription">
                         The plugin adds a tuner called <b>BBC Live TV (plugin)</b> and an XMLTV guide under <b>Dashboard &gt; Live TV</b> by itself, so the channels can be
-                        recorded like any other tuner's. Turn channels on and off in the Channels tab. Changes saved here wait until you click <b>Refresh Channels</b> in the Channels tab.
+                        recorded like any other tuner's. Turn channels on and off in the Channels tab. Changes saved here wait until you click <b>Refresh Channels</b> in the Channels tab, or the daily channel refresh (see Guide above).
                         If the tuner or guide is ever missing, add them by hand:<br />
                         M3U tuner: <code id="playlistUrl" class="bbc-url"></code><br />
                         XMLTV guide: <code id="guideUrl" class="bbc-url"></code>
@@ -1159,6 +1165,7 @@
                     el('ChannelNumberOffset').value = c.ChannelNumberOffset || 0;
                     el('GuideHours').value = c.GuideHours;
                     el('EnableProgrammeImages').checked = !!c.EnableProgrammeImages;
+                    el('RefreshJellyfinGuide').checked = c.RefreshJellyfinGuide !== false;
                     el('MaxBitrate').value = String(c.MaxBitrate || 0);
                     el('RepackageStreams').checked = c.RepackageStreams !== false;
                     el('DuplicateCheck').checked = c.DuplicateCheck !== false;
@@ -1183,6 +1190,7 @@
                     c.ChannelNumberOffset = Math.max(0, parseInt(el('ChannelNumberOffset').value, 10) || 0);
                     c.GuideHours = Math.max(0, parseInt(el('GuideHours').value, 10) || 0);
                     c.EnableProgrammeImages = el('EnableProgrammeImages').checked;
+                    c.RefreshJellyfinGuide = el('RefreshJellyfinGuide').checked;
                     c.MaxBitrate = parseInt(el('MaxBitrate').value, 10) || 0;
                     c.RepackageStreams = el('RepackageStreams').checked;
                     return ApiClient.updatePluginConfiguration(pluginId, c);
