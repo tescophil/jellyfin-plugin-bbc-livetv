@@ -154,44 +154,24 @@ public static partial class Feeds
         => repackage ? $"{baseUrl}/live/{channelId}.ts?key={key}" : $"{baseUrl}/stream/{channelId}.m3u8?key={key}";
 
     /// <summary>
-    /// Builds the XMLTV guide, covering the hours set in the plugin's settings (or 7 days if that's 0).
+    /// Builds the XMLTV guide from the saved guide (fetched during the channel refresh).
     /// </summary>
     /// <param name="config">The plugin's settings.</param>
-    /// <param name="bbc">The BBC client.</param>
+    /// <param name="guide">The saved guide.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <param name="skipped">The ids of channels the duplicate check leaves out.</param>
     /// <returns>The guide.</returns>
-    public static async Task<string> BuildXmlTvAsync(PluginConfiguration config, BbcClient bbc, CancellationToken cancellationToken, IReadOnlySet<string>? skipped = null)
+    public static async Task<string> BuildXmlTvAsync(PluginConfiguration config, GuideStore guide, CancellationToken cancellationToken, IReadOnlySet<string>? skipped = null)
     {
-        var built = DateTime.UtcNow;
-        var start = DateTime.UtcNow.AddHours(-2);
-        var end = DateTime.UtcNow.AddHours(config.GuideHours > 0 ? config.GuideHours : 7 * 24);
+        ArgumentNullException.ThrowIfNull(guide);
         var channels = EnabledChannels(config).Where(c => skipped is null || !skipped.Contains(c.Id)).ToList();
-
-        using var limiter = new SemaphoreSlim(4);
-        var schedules = await Task.WhenAll(channels.Select(async channel =>
-        {
-            await limiter.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                return (Channel: channel, Programmes: await bbc.GetScheduleAsync(channel, start, end, cancellationToken).ConfigureAwait(false));
-            }
-            finally
-            {
-                limiter.Release();
-            }
-        })).ConfigureAwait(false);
-
+        var schedules = await guide.ForGuideAsync(channels, config, cancellationToken).ConfigureAwait(false);
         var xml = BuildXmlTv(schedules, config.EnableProgrammeImages);
-        var hours = config.GuideHours > 0 ? config.GuideHours : 7 * 24;
-        var programmes = schedules.Sum(s => s.Programmes.Count);
-        var empty = schedules.Where(s => s.Programmes.Count == 0).Select(s => s.Channel.Id).ToList();
-        var seconds = (DateTime.UtcNow - built).TotalSeconds;
-        Status.GuideRun.Last = new Status.GuideRun(DateTime.UtcNow, channels.Count, programmes, hours, seconds, empty);
+        var fetched = guide.Last?.Finished;
         Status.Activity.Add(
-            empty.Count == 0 ? Status.ActivityKind.Refresh : Status.ActivityKind.Warning,
-            string.Create(CultureInfo.InvariantCulture, $"Sent Jellyfin the guide: {channels.Count} channels, {programmes} programmes over {hours} hours ({seconds:0.#}s)")
-                + (empty.Count == 0 ? string.Empty : "; no programmes for " + string.Join(", ", schedules.Where(s => s.Programmes.Count == 0).Select(s => s.Channel.Name))));
+            Status.ActivityKind.Refresh,
+            string.Create(CultureInfo.InvariantCulture, $"Sent Jellyfin the saved guide: {channels.Count} channels, {schedules.Sum(s => s.Programmes.Count)} programmes")
+                + (fetched is { } at ? string.Create(CultureInfo.InvariantCulture, $" (fetched {at.ToLocalTime():g})") : string.Empty));
         return xml;
     }
 

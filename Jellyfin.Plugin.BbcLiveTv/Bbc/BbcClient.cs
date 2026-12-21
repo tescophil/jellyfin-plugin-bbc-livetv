@@ -292,8 +292,9 @@ public sealed partial class BbcClient
     /// <param name="startUtc">The start of the range.</param>
     /// <param name="endUtc">The end of the range.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="fresh">Whether to fetch every day again rather than use one read in the last hour.</param>
     /// <returns>The broadcasts, in order.</returns>
-    public async Task<IReadOnlyList<BbcProgramme>> GetScheduleAsync(BbcChannel channel, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<BbcProgramme>> GetScheduleAsync(BbcChannel channel, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken, bool fresh = false)
     {
         // iPlayer's schedule days are UK calendar dates, but run from about 05:00 to 05:00, so start a day early
         var firstDay = UkDate(startUtc).AddDays(-1);
@@ -307,7 +308,7 @@ public sealed partial class BbcClient
         var programmes = new List<BbcProgramme>();
         for (var day = firstDay; day <= lastDay; day = day.AddDays(1))
         {
-            foreach (var programme in await GetScheduleDayAsync(channel, day, cancellationToken).ConfigureAwait(false))
+            foreach (var programme in await GetScheduleDayAsync(channel, day, fresh, cancellationToken).ConfigureAwait(false))
             {
                 if (programme.End > startUtc && programme.Start < endUtc && seen.Add(programme.Id))
                 {
@@ -319,11 +320,11 @@ public sealed partial class BbcClient
         return programmes.OrderBy(p => p.Start).ToList();
     }
 
-    private async Task<IReadOnlyList<BbcProgramme>> GetScheduleDayAsync(BbcChannel channel, DateOnly day, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<BbcProgramme>> GetScheduleDayAsync(BbcChannel channel, DateOnly day, bool fresh, CancellationToken cancellationToken)
     {
         var date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var key = $"{channel.IblId}/{date}";
-        if (_scheduleCache.TryGetValue(key, out var cached) && cached.Expires > DateTime.UtcNow)
+        if (!fresh && _scheduleCache.TryGetValue(key, out var cached) && cached.Expires > DateTime.UtcNow)
         {
             return cached.Programmes;
         }

@@ -325,7 +325,7 @@
 
                 <div class="bbc-card bbc-runbar">
                     <div id="summaryLine" class="bbc-sub bbc-runline"></div>
-                    <button id="btnRefresh" is="emby-button" type="button" class="raised button-submit bbc-refresh" title="Send Jellyfin the channel list and guide again (runs Jellyfin's Refresh Guide task)">
+                    <button id="btnRefresh" is="emby-button" type="button" class="raised button-submit bbc-refresh" title="Fetch the guide from iPlayer, then send Jellyfin the channel list and guide again (runs Jellyfin's Refresh Guide task)">
                         <span class="material-icons refresh" aria-hidden="true"></span><span>Refresh Channels</span>
                     </button>
                     <div id="progressBox" class="bbc-progress" style="display:none">
@@ -417,7 +417,7 @@
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="GuideHours">Guide hours</label>
                         <input id="GuideHours" is="emby-input" type="number" min="0" max="240" step="1" />
-                        <div class="fieldDescription">How many hours ahead the guide shows. 0 loads everything iPlayer has, which is about 7 days (168 hours).</div>
+                        <div class="fieldDescription">How many hours ahead the guide shows. 0 loads everything iPlayer has, which is about 7 days (168 hours). The guide is fetched from iPlayer and saved at each channel refresh, so a change takes effect at the next one.</div>
                     </div>
                     <div class="bbc-guideopt">
                         <label class="emby-checkbox-label"><input id="EnableProgrammeImages" type="checkbox" is="emby-checkbox" /><span>Programme pictures in the guide</span></label>
@@ -984,11 +984,11 @@
             function renderRun(r) {
                 var g = r.Guide, parts = [];
                 if (g) {
-                    parts.push('Last guide refresh: ' + new Date(g.Finished).toLocaleString());
+                    parts.push('Guide fetched: ' + new Date(g.Finished).toLocaleString());
                     parts.push(g.Channels + ' channels, ' + g.Programmes + ' programmes over ' + g.Hours + ' hours (took ' + (g.Seconds < 10 ? g.Seconds.toFixed(1) : Math.round(g.Seconds)) + 's)');
                     if (g.EmptyChannels && g.EmptyChannels.length) { parts.push(g.EmptyChannels.length + ' channel' + (g.EmptyChannels.length === 1 ? '' : 's') + ' with no programmes'); }
                 } else {
-                    parts.push('Jellyfin has not fetched the guide since it started. It does so with its Refresh Guide task, or click Refresh Channels.');
+                    parts.push('The guide has not been fetched yet. The daily channel refresh fetches and saves it, or click Refresh Channels.');
                 }
                 el('summaryLine').textContent = parts.join(' - ');
                 var pending = r.PendingChanges || [];

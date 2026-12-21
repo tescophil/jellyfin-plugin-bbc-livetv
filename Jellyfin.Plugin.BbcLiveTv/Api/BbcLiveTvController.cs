@@ -24,6 +24,7 @@ namespace Jellyfin.Plugin.BbcLiveTv.Api;
 public class BbcLiveTvController : ControllerBase
 {
     private readonly BbcClient _bbc;
+    private readonly GuideStore _guide;
     private readonly StreamStats _stats;
     private readonly StreamRepackager _repackager;
     private readonly DuplicateCheck _duplicates;
@@ -36,9 +37,11 @@ public class BbcLiveTvController : ControllerBase
     /// <param name="stats">The stream stats.</param>
     /// <param name="repackager">The stream repackager.</param>
     /// <param name="duplicates">The duplicate check.</param>
+    /// <param name="guide">The saved guide.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{BbcLiveTvController}"/> interface.</param>
-    public BbcLiveTvController(BbcClient bbc, StreamStats stats, StreamRepackager repackager, DuplicateCheck duplicates, ILogger<BbcLiveTvController> logger)
+    public BbcLiveTvController(BbcClient bbc, StreamStats stats, StreamRepackager repackager, DuplicateCheck duplicates, GuideStore guide, ILogger<BbcLiveTvController> logger)
     {
+        _guide = guide;
         _duplicates = duplicates;
         _bbc = bbc;
         _stats = stats;
@@ -72,7 +75,7 @@ public class BbcLiveTvController : ControllerBase
     }
 
     /// <summary>
-    /// Gets the XMLTV guide for the BBC channels.
+    /// Gets the XMLTV guide for the BBC channels, from the guide saved by the last channel refresh.
     /// </summary>
     /// <param name="key">The plugin's key.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -88,7 +91,7 @@ public class BbcLiveTvController : ControllerBase
             return NotFound();
         }
 
-        var xml = await Feeds.BuildXmlTvAsync(config, _bbc, cancellationToken, _duplicates.Skipped(config)).ConfigureAwait(false);
+        var xml = await Feeds.BuildXmlTvAsync(config, _guide, cancellationToken, _duplicates.Skipped(config)).ConfigureAwait(false);
 
         // Jellyfin reads the channel list just before the guide, so changes waiting for a refresh are in now
         if (config.PendingChannelChanges is { Length: > 0 } pending && Plugin.Instance is { } plugin)

@@ -37,6 +37,7 @@ public class StatusController : ControllerBase
     private readonly IConfigurationManager _configurationManager;
     private readonly LiveTvRegistration _registration;
     private readonly DuplicateCheck _duplicates;
+    private readonly GuideStore _guideStore;
     private readonly ILogger<StatusController> _logger;
 
     /// <summary>
@@ -49,6 +50,7 @@ public class StatusController : ControllerBase
     /// <param name="configurationManager">Instance of the <see cref="IConfigurationManager"/> interface.</param>
     /// <param name="registration">The tuner and guide registration.</param>
     /// <param name="duplicates">The duplicate check.</param>
+    /// <param name="guideStore">The saved guide.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{StatusController}"/> interface.</param>
     public StatusController(
         ISessionManager sessionManager,
@@ -58,8 +60,10 @@ public class StatusController : ControllerBase
         IConfigurationManager configurationManager,
         LiveTvRegistration registration,
         DuplicateCheck duplicates,
+        GuideStore guideStore,
         ILogger<StatusController> logger)
     {
+        _guideStore = guideStore;
         _duplicates = duplicates;
         _configurationManager = configurationManager;
         _sessionManager = sessionManager;
@@ -201,7 +205,7 @@ public class StatusController : ControllerBase
             .OrderByDescending(s => s.Seconds ?? 0)
             .ToList();
 
-        var lastGuide = GuideRun.Last;
+        var lastGuide = _guideStore.Last;
         var numbers = Feeds.ChannelNumbers(config);
         var schemeNumbers = Feeds.SchemeNumbers(config);
         var customNumbers = Feeds.NumberOverrides(config);
@@ -292,7 +296,7 @@ public class StatusController : ControllerBase
     }
 
     /// <summary>
-    /// Fetches the guide from the BBC again and runs Jellyfin's Refresh Guide task.
+    /// Fetches and saves the guide from the BBC again, then runs Jellyfin's Refresh Guide task.
     /// </summary>
     /// <returns>Whether it started.</returns>
     [HttpPost("RefreshGuide")]

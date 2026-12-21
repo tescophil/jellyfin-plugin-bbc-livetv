@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.26.1.0",
+        "changelog": "The guide now works like the Pluto TV and Plex TV plugins: it is fetched from iPlayer and saved during the channel refresh (the daily task or Refresh Channels), using the guide hours set at that time, and Jellyfin's guide request is answered from the saved copy. The saved guide survives a restart; a channel missing from it is fetched when Jellyfin asks.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.26.1.0_jellyfin-12.zip",
+        "checksum": "6c6c6cad1766b7cad0a8f33bdf8adf88",
+        "timestamp": "2026-12-21T08:17:57Z"
+      },
+      {
+        "version": "1.26.0.0",
+        "changelog": "The guide now works like the Pluto TV and Plex TV plugins: it is fetched from iPlayer and saved during the channel refresh (the daily task or Refresh Channels), using the guide hours set at that time, and Jellyfin's guide request is answered from the saved copy. The saved guide survives a restart; a channel missing from it is fetched when Jellyfin asks.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.26.0.0_jellyfin-10.11.zip",
+        "checksum": "db6ce3e0570795bdc65cdff760848483",
+        "timestamp": "2026-12-21T08:17:57Z"
+      },
+      {
         "version": "1.25.1.0",
         "changelog": "Fixed: the Guide settings help text was squashed into a narrow column, one word per line, and ran over the settings below it. The new spacing in 1.24 reused a style name already used for the small checkboxes in the Channels list. It now has a style name of its own.",
         "targetAbi": "12.0.0.0",
