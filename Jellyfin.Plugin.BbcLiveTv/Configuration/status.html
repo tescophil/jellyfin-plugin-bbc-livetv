@@ -212,6 +212,9 @@
         #BbcLiveTvStatusPage .bbc-radio { display: flex; gap: .7em; align-items: flex-start; margin: .7em 0 .2em 2.1em; cursor: pointer; }
         #BbcLiveTvStatusPage .bbc-radio input { width: 1.15em; height: 1.15em; margin: .15em 0 0; accent-color: var(--bbc-accent); flex: none; }
         #BbcLiveTvStatusPage .bbc-radio .fieldDescription { margin-top: .2em; }
+        #BbcLiveTvStatusPage .bbc-check { margin-bottom: 1.8em; }
+        #BbcLiveTvStatusPage .bbc-check:last-child { margin-bottom: 0; }
+        #BbcLiveTvStatusPage .bbc-check .fieldDescription { margin-top: .3em; }
         #BbcLiveTvStatusPage .bbc-indent { margin-left: 2.1em; }
         #BbcLiveTvStatusPage .bbc-off { opacity: .45; pointer-events: none; }
         #BbcLiveTvStatusPage code.bbc-url { word-break: break-all; }
@@ -416,12 +419,20 @@
                         <input id="GuideHours" is="emby-input" type="number" min="0" max="240" step="1" />
                         <div class="fieldDescription">How many hours ahead the guide shows. 0 loads everything iPlayer has, which is about 7 days (168 hours).</div>
                     </div>
-                    <label class="emby-checkbox-label"><input id="EnableProgrammeImages" type="checkbox" is="emby-checkbox" /><span>Show programme images in the guide</span></label>
-                    <label class="emby-checkbox-label"><input id="RefreshJellyfinGuide" type="checkbox" is="emby-checkbox" /><span>Refresh Jellyfin's guide after each channel refresh (recommended)</span></label>
-                    <div class="fieldDescription">
-                        The plugin's <b>Refresh BBC Live TV channels and check streams</b> task (Dashboard &gt; Scheduled Tasks) runs at startup and every day at 3am.
-                        With this on it then runs Jellyfin's <b>Refresh Guide</b> task, so the new guide and any pending changes reach Live TV without clicking Refresh Channels.
-                        Turn it off to have the task only check the streams and duplicates, and leave changes waiting for Refresh Channels.
+                    <div class="bbc-check">
+                        <label class="emby-checkbox-label"><input id="EnableProgrammeImages" type="checkbox" is="emby-checkbox" /><span>Programme pictures in the guide</span></label>
+                        <div class="fieldDescription">
+                            Jellyfin downloads and saves a picture for every programme each time it refreshes its guide, which makes
+                            Refresh Guide slow on a small server such as a Raspberry Pi. Untick for a much quicker refresh; the guide
+                            then shows channel logos only. Takes effect at the next refresh.
+                        </div>
+                    </div>
+                    <div class="bbc-check">
+                        <label class="emby-checkbox-label"><input id="RefreshJellyfinGuide" type="checkbox" is="emby-checkbox" /><span>Refresh Jellyfin's guide after each channel refresh (recommended)</span></label>
+                        <div class="fieldDescription">
+                            Runs Jellyfin's <b>Refresh Guide</b> task when the plugin <b>Refresh Channels</b> task finishes, so new channels and programmes show up
+                            straight away. With this on you do not need your own schedule for it.
+                        </div>
                     </div>
                 </fieldset>
                 <fieldset class="verticalSection">
@@ -444,7 +455,7 @@
                     <legend>Live TV setup</legend>
                     <div class="fieldDescription">
                         The plugin adds a tuner called <b>BBC Live TV (plugin)</b> and an XMLTV guide under <b>Dashboard &gt; Live TV</b> by itself, so the channels can be
-                        recorded like any other tuner's. Turn channels on and off in the Channels tab. Changes saved here wait until you click <b>Refresh Channels</b> in the Channels tab, or the daily channel refresh (see Guide above).
+                        recorded like any other tuner's. Turn channels on and off in the Channels tab. Changes saved here wait until you click <b>Refresh Channels</b> in the Channels tab, or the daily channel refresh (startup and 3am).
                         If the tuner or guide is ever missing, add them by hand:<br />
                         M3U tuner: <code id="playlistUrl" class="bbc-url"></code><br />
                         XMLTV guide: <code id="guideUrl" class="bbc-url"></code>

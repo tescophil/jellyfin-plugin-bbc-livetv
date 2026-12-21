@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.24.1.0",
+        "changelog": "Tidier Guide settings: each checkbox has its own space and help text, matching the Pluto TV and Plex TV plugins. Programme pictures now explains why turning it off speeds up Refresh Guide, and the guide refresh option reads: Runs Jellyfin's Refresh Guide task when the plugin Refresh Channels task finishes, so new channels and programmes show up straight away. With this on you do not need your own schedule for it.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.24.1.0_jellyfin-12.zip",
+        "checksum": "432eaeeb05d8730921791109e416c1aa",
+        "timestamp": "2026-12-21T07:46:02Z"
+      },
+      {
+        "version": "1.24.0.0",
+        "changelog": "Tidier Guide settings: each checkbox has its own space and help text, matching the Pluto TV and Plex TV plugins. Programme pictures now explains why turning it off speeds up Refresh Guide, and the guide refresh option reads: Runs Jellyfin's Refresh Guide task when the plugin Refresh Channels task finishes, so new channels and programmes show up straight away. With this on you do not need your own schedule for it.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.24.0.0_jellyfin-10.11.zip",
+        "checksum": "f12908b1fd48c844b672bb68074b96cd",
+        "timestamp": "2026-12-21T07:46:02Z"
+      },
+      {
         "version": "1.23.1.0",
         "changelog": "Adds a scheduled task, Refresh BBC Live TV channels and check streams, that runs at startup and daily at 3am like the Pluto TV and Plex TV plugins. It checks streams and duplicates, then runs Jellyfin's Refresh Guide task when the new setting Refresh Jellyfin's guide after each channel refresh is on (the default, in Settings > Guide).",
         "targetAbi": "12.0.0.0",
