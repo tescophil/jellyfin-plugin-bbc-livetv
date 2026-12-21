@@ -78,9 +78,10 @@ public class PluginConfiguration : BasePluginConfiguration
     public int GuideHours { get; set; } = 28;
 
     /// <summary>
-    /// Gets or sets a value indicating whether the guide shows programme images.
+    /// Gets or sets a value indicating whether the guide shows programme images. Off by default: programmes then
+    /// show their channel's logo (see <see cref="Bbc.ChannelLogoFiles"/>).
     /// </summary>
-    public bool EnableProgrammeImages { get; set; } = true;
+    public bool EnableProgrammeImages { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the plugin's daily channel refresh task also runs Jellyfin's Refresh

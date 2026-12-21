@@ -75,11 +75,29 @@ The **Settings** tab of the status page (shown with **Show advanced**) has:
   - **Sequential channel numbers:** numbers the channels that are turned on 1, 2, 3 and so on, in alphabetical order.
 
   **Offset** is added to every number in the chosen scheme. For example, 500 puts the BBC channels after another tuner's. A number set by hand in the Channels tab replaces the scheme's number, and the offset isn't added to it.
-- **Guide:** how many hours ahead the guide goes, 28 by default. Set it to 0 to load everything iPlayer has, which is about a week. Jellyfin's own **Dashboard > Live TV > Guide data days** setting still applies as an upper limit. You can also turn programme images in the guide on or off here, and choose whether the daily channel refresh also runs Jellyfin's Refresh Guide task (**Refresh Jellyfin's guide after each channel refresh**, on by default).
+- **Guide:** how many hours ahead the guide goes, 28 by default. Set it to 0 to load everything iPlayer has, which is about a week. Jellyfin's own **Dashboard > Live TV > Guide data days** setting still applies as an upper limit. You can also turn programme pictures in the guide on or off here (off by default, see [Programme pictures](#programme-pictures)), and choose whether the daily channel refresh also runs Jellyfin's Refresh Guide task (**Refresh Jellyfin's guide after each channel refresh**, on by default).
 - **Streams:** caps the stream quality, and turns stream repackaging on or off.
 - **Live TV setup:** the tuner and guide URLs, in case you ever need to add them by hand.
 
-Turn channels on and off in the Channels tab. Settings changes that affect the channels or guide, and changes in the Channels tab, are listed as pending changes in the Channels tab until Jellyfin's next Refresh Guide. The plugin's refresh (the 3am run or **Refresh Channels**) runs one when **Refresh Jellyfin's guide after each channel refresh** is on; Jellyfin's own Refresh Guide task also picks them up. The schedule can be changed under **Dashboard > Scheduled Tasks**. Stream quality applies to the next stream opened.
+Turn channels on and off in the Channels tab. Settings changes that affect the channels or guide, and changes in the Channels tab, are listed as pending changes in the Channels tab until Jellyfin's next Refresh Guide. The plugin's refresh (the 3am run or **Refresh Channels**) runs one when **Refresh Jellyfin's guide after each channel refresh** is on; Jellyfin's own Refresh Guide task also picks them up. The schedule can be changed under **Dashboard > Sche## Programme pictures
+
+**Programme pictures in the guide** (in the Guide settings) is **off** by default. With it off, every programme shows its
+channel's logo instead, on a 16:9 card with an even margin, so the guide still looks tidy.
+
+Turning it on gives each programme its own picture, but it costs a lot of time and disk space:
+
+- **Refresh Guide is much slower.** Jellyfin downloads and saves a separate copy of every programme's picture each
+  time it refreshes the guide. On one Raspberry Pi with a 7-day guide across all of its tuners, Refresh Guide took about **106 minutes**
+  with pictures and about **20 minutes** without.
+- **The pictures fill up the disk.** Jellyfin keeps every downloaded picture in its metadata folder. On the same
+  server they took about **11 GB**.
+
+The channel logos take almost no time and space: the plugin saves each logo once, and Jellyfin uses that one file
+for every programme on the channel without downloading anything.
+
+Changing the default only affects new installs. If you already have the plugin, your saved setting stays as it is.
+
+duled Tasks**. Stream quality applies to the next stream opened.
 
 ## Install
 
