@@ -212,9 +212,9 @@
         #BbcLiveTvStatusPage .bbc-radio { display: flex; gap: .7em; align-items: flex-start; margin: .7em 0 .2em 2.1em; cursor: pointer; }
         #BbcLiveTvStatusPage .bbc-radio input { width: 1.15em; height: 1.15em; margin: .15em 0 0; accent-color: var(--bbc-accent); flex: none; }
         #BbcLiveTvStatusPage .bbc-radio .fieldDescription { margin-top: .2em; }
-        #BbcLiveTvStatusPage .bbc-check { margin-bottom: 1.8em; }
-        #BbcLiveTvStatusPage .bbc-check:last-child { margin-bottom: 0; }
-        #BbcLiveTvStatusPage .bbc-check .fieldDescription { margin-top: .3em; }
+        #BbcLiveTvStatusPage .bbc-guideopt { margin-bottom: 1.8em; }
+        #BbcLiveTvStatusPage .bbc-guideopt:last-child { margin-bottom: 0; }
+        #BbcLiveTvStatusPage .bbc-guideopt .fieldDescription { margin-top: .3em; }
         #BbcLiveTvStatusPage .bbc-indent { margin-left: 2.1em; }
         #BbcLiveTvStatusPage .bbc-off { opacity: .45; pointer-events: none; }
         #BbcLiveTvStatusPage code.bbc-url { word-break: break-all; }
@@ -419,7 +419,7 @@
                         <input id="GuideHours" is="emby-input" type="number" min="0" max="240" step="1" />
                         <div class="fieldDescription">How many hours ahead the guide shows. 0 loads everything iPlayer has, which is about 7 days (168 hours).</div>
                     </div>
-                    <div class="bbc-check">
+                    <div class="bbc-guideopt">
                         <label class="emby-checkbox-label"><input id="EnableProgrammeImages" type="checkbox" is="emby-checkbox" /><span>Programme pictures in the guide</span></label>
                         <div class="fieldDescription">
                             Jellyfin downloads and saves a picture for every programme each time it refreshes its guide, which makes
@@ -427,7 +427,7 @@
                             then shows channel logos only. Takes effect at the next refresh.
                         </div>
                     </div>
-                    <div class="bbc-check">
+                    <div class="bbc-guideopt">
                         <label class="emby-checkbox-label"><input id="RefreshJellyfinGuide" type="checkbox" is="emby-checkbox" /><span>Refresh Jellyfin's guide after each channel refresh (recommended)</span></label>
                         <div class="fieldDescription">
                             Runs Jellyfin's <b>Refresh Guide</b> task when the plugin <b>Refresh Channels</b> task finishes, so new channels and programmes show up
