@@ -47,6 +47,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private readonly GuideStore _guide;
     private readonly ILogger<LiveTvRegistration> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private readonly RefreshProgress _progress = new();
     private CancellationTokenRegistration _startedRegistration;
     private bool _ready;
     private GuideSettings? _applied;
@@ -360,19 +361,38 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Gets Jellyfin's Refresh Guide task's progress.
+    /// Gets how far Refresh Channels (or a Refresh Guide started elsewhere) has got, as one bar that only goes forward.
     /// </summary>
-    /// <returns>Whether it's running, and how far it has got (percent).</returns>
-    public (bool Running, double? Progress, bool ByPlugin) GuideRefreshState()
+    /// <returns>Whether it's running, how far it has got (percent), whether the plugin started it, and what's happening.</returns>
+    public (bool Running, double? Progress, bool ByPlugin, string? Stage) GuideRefreshState()
     {
-        // Refresh Channels first fetches the guide from the BBC (about the first fifth), then runs Refresh Guide
+        // Refresh Channels first fetches the guide from the BBC (the first fifth of the bar), then runs Refresh Guide
         if (_fetchingForRefresh)
         {
-            return (true, _guide.Progress * 0.2, true);
+            var (percent, stage) = _progress.Fetching(_guide.Progress);
+            return (true, percent, true, stage);
         }
 
         var task = FindRefreshGuideTask();
-        return task is null ? (false, null, false) : (task.State != TaskState.Idle, task.CurrentProgress is { } p ? 20 + (p * 0.8) : null, _refreshRunningByUs || _refreshQueuedByUs);
+        if (task is null)
+        {
+            return (false, null, false, null);
+        }
+
+        var byPlugin = _refreshRunningByUs || _refreshQueuedByUs;
+        if (task.State == TaskState.Idle)
+        {
+            // Queued by Refresh Channels and about to start: hold the bar where the fetch left it
+            return _refreshQueuedByUs ? (true, _progress.Current, true, "Waiting for Jellyfin's Refresh Guide task to start") : (false, null, false, null);
+        }
+
+        if (task.CurrentProgress is not { } p)
+        {
+            return (true, _progress.Current, byPlugin, null);
+        }
+
+        var (shown, label) = _progress.Jellyfin(p);
+        return (true, shown, byPlugin, label);
     }
 
     /// <summary>
@@ -386,6 +406,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             return false;
         }
 
+        _progress.Reset();
         _fetchingForRefresh = true;
         Activity.Add(ActivityKind.Refresh, "Refresh Channels started from the status page");
         _ = Task.Run(async () =>
@@ -480,6 +501,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
 
         _refreshRunningByUs = _refreshQueuedByUs;
         _refreshQueuedByUs = false;
+        _progress.JellyfinStarted(_refreshRunningByUs);
         if (!_refreshRunningByUs)
         {
             Activity.Add(ActivityKind.Info, "Jellyfin's Refresh Guide task started, but not by this plugin (another Live TV plugin, Jellyfin's schedule or the dashboard). It reads the channel list again but may use Jellyfin's cached copy of the guide.");

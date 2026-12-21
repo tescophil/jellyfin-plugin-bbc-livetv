@@ -241,7 +241,7 @@ public class StatusController : ControllerBase
             })
             .ToList();
 
-        var (refreshing, progress, byPlugin) = _registration.GuideRefreshState();
+        var (refreshing, progress, byPlugin, stage) = _registration.GuideRefreshState();
         var streamsCpu = cpu?.Values.Sum();
         return Ok(new
         {
@@ -268,6 +268,7 @@ public class StatusController : ControllerBase
             },
             GuideRefreshing = refreshing,
             GuideProgress = progress,
+            GuideStage = stage,
             GuideRefreshByPlugin = byPlugin,
             Version = Plugin.Instance?.Version.ToString(),
         });

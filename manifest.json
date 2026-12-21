@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.27.1.0",
+        "changelog": "Refresh Channels shows one progress bar that only goes forward. Jellyfin's Refresh Guide task reports 0-100% three times (loading every tuner's guide, then removing old channels, then old programmes), which made the bar jump back to the start near the end. The bar now also says which stage Jellyfin is on.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.27.1.0_jellyfin-12.zip",
+        "checksum": "8a2c37e47b94541ca949e5e50c0fc419",
+        "timestamp": "2026-12-21T08:36:51Z"
+      },
+      {
+        "version": "1.27.0.0",
+        "changelog": "Refresh Channels shows one progress bar that only goes forward. Jellyfin's Refresh Guide task reports 0-100% three times (loading every tuner's guide, then removing old channels, then old programmes), which made the bar jump back to the start near the end. The bar now also says which stage Jellyfin is on.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.27.0.0_jellyfin-10.11.zip",
+        "checksum": "0c51968920b3839838e92b8fdbecb189",
+        "timestamp": "2026-12-21T08:36:51Z"
+      },
+      {
         "version": "1.26.1.0",
         "changelog": "The guide now works like the Pluto TV and Plex TV plugins: it is fetched from iPlayer and saved during the channel refresh (the daily task or Refresh Channels), using the guide hours set at that time, and Jellyfin's guide request is answered from the saved copy. The saved guide survives a restart; a channel missing from it is fetched when Jellyfin asks.",
         "targetAbi": "12.0.0.0",
