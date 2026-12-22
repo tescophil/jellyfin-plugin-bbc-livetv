@@ -28,6 +28,14 @@ public class ScheduleCompareTests
         => Assert.Equal(100, Percent(Guide(i => ("Show " + (char)('A' + i), null)), Guide(i => ("Show " + (char)('A' + i), null), 4)));
 
     [Fact]
+    public void SameProgrammes_AtDifferentTimes_Match()
+        => Assert.Equal(100, Percent(Guide(i => ("Show", "Story " + i + "x")), Guide(i => ("Show", "Story " + ((i + 7) % 20) + "x"), 25)));
+
+    [Fact]
+    public void NumberedEpisodes_WithoutTheSeries_SayNothing()
+        => Assert.Null(Percent(Guide(i => ("Show", "Episode " + i)), Guide(i => ("Show", "Episode " + ((i + 3) % 20)))));
+
+    [Fact]
     public void DifferentShows_DoNotMatch()
         => Assert.Equal(0, Percent(Guide(i => ("Alpha " + i, null)), Guide(i => ("Beta " + i, null))));
 
