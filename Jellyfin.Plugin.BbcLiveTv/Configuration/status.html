@@ -477,7 +477,7 @@
                     </div>
                     <div id="dupNone" class="bbc-empty"></div>
                     <div id="dupKeptBox" style="display:none;margin-top:1em">
-                        <b>Kept, because the other copy doesn't work right now</b>
+                        <b>Kept although another tuner has them</b>
                         <ul id="dupKept" class="bbc-sub" style="margin:.3em 0 0"></ul>
                     </div>
                     <div id="dupSources" class="bbc-sub" style="margin-top:1em"></div>
@@ -500,10 +500,12 @@
                     <div class="selectContainer" style="margin-top:1em">
                         <label class="selectLabel" for="DuplicateMatching">Name matching</label>
                         <select id="DuplicateMatching" is="emby-select">
-                            <option value="Strict">Strict: same name, ignoring case, punctuation and HD/UK</option>
+                            <option value="Strict">Strict: same name, ignoring case, spaces, punctuation and HD/UK</option>
                             <option value="Loose">Loose: also ignore words such as "TV" and "Channel"</option>
                         </select>
                     </div>
+                    <label class="emby-checkbox-label"><input id="DuplicateCompareSchedules" type="checkbox" is="emby-checkbox" /><span>Compare the programme schedules too (recommended)</span></label>
+                    <div class="fieldDescription bbc-indent">Channels with the same name are both kept when their schedules clearly differ (20% or less the same), and channels with similar names count as duplicates when their schedules clearly match (70% or more). Without guide data for both, the name decides. The match is shown in the lists above.</div>
                     <div class="inputContainer">
                         <label for="DuplicateAlwaysKeep" style="display:block">Always keep (one channel name per line)</label>
                         <textarea id="DuplicateAlwaysKeep" class="bbc-area" rows="3"></textarea>
@@ -1184,6 +1186,7 @@
                     el('DuplicateRequireWorking').checked = c.DuplicateRequireWorking !== false;
                     el('DuplicatePriority').value = c.DuplicatePriority || '';
                     el('DuplicateMatching').value = c.DuplicateMatching === 'Loose' ? 'Loose' : 'Strict';
+                    el('DuplicateCompareSchedules').checked = c.DuplicateCompareSchedules !== false;
                     el('DuplicateAlwaysKeep').value = c.DuplicateAlwaysKeep || '';
                     el('DuplicateAlwaysSkip').value = c.DuplicateAlwaysSkip || '';
                     var base = ApiClient.serverAddress() + '/BbcLiveTv';
@@ -1221,6 +1224,7 @@
                     c.DuplicateRequireWorking = el('DuplicateRequireWorking').checked;
                     c.DuplicatePriority = el('DuplicatePriority').value.trim() || el('DuplicatePriority').placeholder || '';
                     c.DuplicateMatching = el('DuplicateMatching').value;
+                    c.DuplicateCompareSchedules = el('DuplicateCompareSchedules').checked;
                     c.DuplicateAlwaysKeep = el('DuplicateAlwaysKeep').value;
                     c.DuplicateAlwaysSkip = el('DuplicateAlwaysSkip').value;
                     return ApiClient.updatePluginConfiguration(pluginId, c);

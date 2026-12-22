@@ -35,6 +35,7 @@ public sealed class DuplicateCheck : IDisposable
     private readonly ChannelDedupe _dedupe;
     private readonly BbcClient _bbc;
     private readonly StreamStats _stats;
+    private readonly GuideStore _guide;
     private readonly ILogger<DuplicateCheck> _logger;
     private readonly ConcurrentDictionary<string, (bool Ok, DateTime At)> _offered = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new();
@@ -46,6 +47,7 @@ public sealed class DuplicateCheck : IDisposable
     /// </summary>
     /// <param name="bbc">The BBC client.</param>
     /// <param name="stats">The stream stats.</param>
+    /// <param name="guide">The saved guide, to compare schedules.</param>
     /// <param name="configurationManager">Instance of the <see cref="IConfigurationManager"/> interface.</param>
     /// <param name="paths">Instance of the <see cref="IApplicationPaths"/> interface.</param>
     /// <param name="services">The service provider, to find Jellyfin's tuners.</param>
@@ -54,6 +56,7 @@ public sealed class DuplicateCheck : IDisposable
     public DuplicateCheck(
         BbcClient bbc,
         StreamStats stats,
+        GuideStore guide,
         IConfigurationManager configurationManager,
         IApplicationPaths paths,
         IServiceProvider services,
@@ -62,6 +65,7 @@ public sealed class DuplicateCheck : IDisposable
     {
         _bbc = bbc;
         _stats = stats;
+        _guide = guide;
         _logger = logger;
         _dedupe = new ChannelDedupe(DedupeName, configurationManager, paths, services, httpFactory, logger);
         _stats.Changed += OnStatsChanged;
@@ -99,6 +103,7 @@ public sealed class DuplicateCheck : IDisposable
         Priority = config.DuplicatePriority,
         RequireWorkingCopy = config.DuplicateRequireWorking,
         LooseMatching = string.Equals(config.DuplicateMatching, "Loose", StringComparison.OrdinalIgnoreCase),
+        CompareSchedules = config.DuplicateCompareSchedules,
         AlwaysKeep = config.DuplicateAlwaysKeep,
         AlwaysSkip = config.DuplicateAlwaysSkip,
     };
@@ -199,7 +204,7 @@ public sealed class DuplicateCheck : IDisposable
             var mine = Channels(config, new HashSet<string>()).Where(c => c.Published).ToList();
             using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
             var tunerId = string.IsNullOrEmpty(config.TunerHostId) ? null : config.TunerHostId;
-            var result = await _dedupe.FindSkipsAsync(mine, settings, tunerId, cts.Token).ConfigureAwait(false);
+            var result = await _dedupe.FindSkipsAsync(mine, settings, tunerId, (c, ct) => ScheduleAsync(c, config, ct), cts.Token).ConfigureAwait(false);
             var before = Last?.Skipped.Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             Last = new DuplicateResult(DateTime.UtcNow, result.Skipped, result.Kept, result.Sources, result.Notes);
             Publish();
@@ -225,6 +230,22 @@ public sealed class DuplicateCheck : IDisposable
             _logger.LogWarning(ex, "BBC Live TV: the duplicate check failed");
             Activity.Add(ActivityKind.Warning, "The duplicate check failed, so the last result stands: " + ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Gets a channel's programmes from the saved guide, for the duplicate check to compare with another tuner's.
+    /// </summary>
+    private async Task<IReadOnlyList<DedupeProgramme>> ScheduleAsync(DedupeChannel channel, PluginConfiguration config, CancellationToken cancellationToken)
+    {
+        var ours = BbcChannel.All.Where(c => c.Id == channel.Key).ToList();
+        var guide = await _guide.ForGuideAsync(ours, config, cancellationToken).ConfigureAwait(false);
+        return guide.SelectMany(g => g.Programmes).Select(p => new DedupeProgramme
+        {
+            Start = p.Start.ToUniversalTime(),
+            Stop = p.End.ToUniversalTime(),
+            Title = p.Title,
+            SubTitle = p.Subtitle,
+        }).ToList();
     }
 
     /// <summary>

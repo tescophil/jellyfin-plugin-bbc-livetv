@@ -112,6 +112,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public string DuplicateMatching { get; set; } = "Strict";
 
     /// <summary>
+    /// Gets or sets a value indicating whether the duplicate check compares programme schedules as well as names.
+    /// </summary>
+    public bool DuplicateCompareSchedules { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets the channels never left out, one name per line.
     /// </summary>
     public string DuplicateAlwaysKeep { get; set; } = string.Empty;
