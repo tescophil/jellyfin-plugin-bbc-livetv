@@ -1,6 +1,9 @@
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
+using Jellyfin.Plugin.BbcLiveTv.Status;
+using Jellyfin.Plugin.Shared.LiveTvRetry;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.BbcLiveTv;
@@ -20,5 +23,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<DuplicateCheck>();
         serviceCollection.AddSingleton<LiveTvRegistration>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<LiveTvRegistration>());
+
+        // Keeps a browser's retry of one of the plugin's channels from turning into a full re-encode
+        var retry = new CopyOnRetryFilter("/BbcLiveTv/playlist.m3u", (message, channel) => Activity.Add(ActivityKind.Stream, message, channel));
+        serviceCollection.Configure<MvcOptions>(options => options.Filters.Add(retry));
     }
 }
