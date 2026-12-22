@@ -29,7 +29,7 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 ![The Status tab](docs/status.png)
 
 - **Counts** of people watching, recordings in progress, scheduled recordings and channels in Live TV.
-- **Streaming now:** each BBC channel that's playing or recording. For each one it shows whether it's being watched or recorded, the programme, the region, how long it has been streaming and the CPU used by Jellyfin's ffmpeg for that channel. It also shows each viewer's name, device, app and address, and the playback method (direct stream or transcoding) with codecs, resolution and data rate. A bar compares the CPU used by the BBC streams with the rest of the machine.
+- **Streaming now:** each BBC channel that's playing or recording. For each one it shows whether it's being watched or recorded, the programme, the region, how long it has been streaming and the CPU used to fetch that channel and to play it (re-encoding or repackaging it for a player). It also shows each viewer's name, device, app and address, and the playback method (direct stream or transcoding) with codecs, resolution and data rate. A bar compares the CPU used by the BBC streams with the rest of the machine.
 - **Coming up:** scheduled recordings on BBC channels, shown 5 per page by default, each marked as a series or one-off recording.
 - **Channels:** a card for each channel with when it was last streamed and how many times. You can search and sort the cards, and channels streaming now come first.
 
@@ -66,7 +66,7 @@ On start-up the plugin adds a tuner called **BBC Live TV (plugin)** and its XMLT
 
 Browsers can't play MPEG-TS directly, so Jellyfin repackages the channel for them with the video copied, which costs very little. After any playback error, Jellyfin's web player asks for the video to be re-encoded instead, until the channel is closed. For BBC channels only, the plugin has the first retry copied again. If the player then fails within a minute, it can't play the copy, and Jellyfin re-encodes as usual; if it played for longer, it is copied again. Each decision is in the Log tab.
 
-Jellyfin plays and records the channels like any other tuner channel. The status page reads Jellyfin's sessions and DVR timers to see who's watching and what's recording. It finds the CPU use of each channel from the ffmpeg processes that are reading that channel's stream address.
+Jellyfin plays and records the channels like any other tuner channel. The status page reads Jellyfin's sessions and DVR timers to see who's watching and what's recording. It finds the CPU use of each channel from the ffmpeg processes that are fetching it, and from those Jellyfin runs to re-encode or repackage it for a player. The figures cover about the last 10 seconds.
 
 ## Settings
 

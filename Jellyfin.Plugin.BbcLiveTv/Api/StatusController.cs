@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Status;
+using Jellyfin.Plugin.Shared.Cpu;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Entities;
@@ -33,6 +34,7 @@ public class StatusController : ControllerBase
     private readonly ISessionManager _sessionManager;
     private readonly ILibraryManager _libraryManager;
     private readonly ILiveTvManager _liveTvManager;
+    private readonly IMediaSourceManager _mediaSourceManager;
     private readonly StreamStats _stats;
     private readonly IConfigurationManager _configurationManager;
     private readonly LiveTvRegistration _registration;
@@ -46,6 +48,7 @@ public class StatusController : ControllerBase
     /// <param name="sessionManager">Instance of the <see cref="ISessionManager"/> interface.</param>
     /// <param name="libraryManager">Instance of the <see cref="ILibraryManager"/> interface.</param>
     /// <param name="liveTvManager">Instance of the <see cref="ILiveTvManager"/> interface.</param>
+    /// <param name="mediaSourceManager">Instance of the <see cref="IMediaSourceManager"/> interface.</param>
     /// <param name="stats">The stream stats.</param>
     /// <param name="configurationManager">Instance of the <see cref="IConfigurationManager"/> interface.</param>
     /// <param name="registration">The tuner and guide registration.</param>
@@ -56,6 +59,7 @@ public class StatusController : ControllerBase
         ISessionManager sessionManager,
         ILibraryManager libraryManager,
         ILiveTvManager liveTvManager,
+        IMediaSourceManager mediaSourceManager,
         StreamStats stats,
         IConfigurationManager configurationManager,
         LiveTvRegistration registration,
@@ -69,6 +73,7 @@ public class StatusController : ControllerBase
         _sessionManager = sessionManager;
         _libraryManager = libraryManager;
         _liveTvManager = liveTvManager;
+        _mediaSourceManager = mediaSourceManager;
         _stats = stats;
         _registration = registration;
         _logger = logger;
@@ -179,10 +184,12 @@ public class StatusController : ControllerBase
         }
 
         // A channel is streaming if someone's watching it, it's recording, or an ffmpeg is still reading it
-        var cpu = CpuMonitor.ByChannel();
+        var reading = CpuUse.Read();
+        var feed = CpuMonitor.FeedByChannel(reading);
+        var playback = CpuUse.Playback(reading, _mediaSourceManager);
         var stats = _stats.Snapshot();
         var streaming = BbcChannel.All
-            .Where(c => viewers.Any(v => v.Channel == c) || recording.Any(r => r.Channel == c) || (cpu?.ContainsKey(c.Id) ?? false))
+            .Where(c => viewers.Any(v => v.Channel == c) || recording.Any(r => r.Channel == c) || (feed?.ContainsKey(c.Id) ?? false))
             .Select(c =>
             {
                 stats.TryGetValue(c.Id, out var s);
@@ -197,7 +204,9 @@ public class StatusController : ControllerBase
                     Programme = itemId == Guid.Empty ? null : CurrentProgramme(itemId, now),
                     Started = started,
                     Seconds = started is null ? (long?)null : (long)(now - started.Value).TotalSeconds,
-                    Cpu = cpu is null ? (double?)null : cpu.TryGetValue(c.Id, out var p) ? p : 0,
+                    Cpu = feed is null ? (double?)null : feed.GetValueOrDefault(c.Id) + playback.GetValueOrDefault(c.Id),
+                    FeedCpu = feed?.GetValueOrDefault(c.Id),
+                    PlaybackCpu = playback.GetValueOrDefault(c.Id),
                     Viewers = viewers.Where(v => v.Channel == c).Select(v => v.Viewer).ToList(),
                     Recording = recording.Where(r => r.Channel == c).Select(r => new { r.Title, Ends = r.Ends }).ToList(),
                 };
@@ -242,14 +251,15 @@ public class StatusController : ControllerBase
             .ToList();
 
         var (refreshing, progress, byPlugin, stage) = _registration.GuideRefreshState();
-        var streamsCpu = cpu?.Values.Sum();
+        var streamsCpu = feed?.Values.Sum() + playback.Values.Sum();
         return Ok(new
         {
             ServerTime = now,
             InLiveTv = _registration.IsRegistered(),
             Streams = streaming,
             StreamsCpu = streamsCpu,
-            MachineCpu = CpuMonitor.MachinePercent(),
+            CpuReady = reading.Ready,
+            MachineCpu = reading.Machine,
             Cores = Environment.ProcessorCount,
             Watching = viewers.Count,
             RecordingCount = timersKnown ? recording.Count : (int?)null,

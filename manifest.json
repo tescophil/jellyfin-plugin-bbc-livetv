@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.34.1.0",
+        "changelog": "The CPU figures on the status page now show what is happening now. When the page was first opened they could show an average since the server or the stream had started, so a busy server could look idle; they now cover about the last 10 seconds. A channel's CPU also includes Jellyfin re-encoding or repackaging it for a player, which used to count under Rest of system.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.34.1.0_jellyfin-12.zip",
+        "checksum": "9376e1818279c5ada2bc85223dc05256",
+        "timestamp": "2026-12-22T18:03:01Z"
+      },
+      {
+        "version": "1.34.0.0",
+        "changelog": "The CPU figures on the status page now show what is happening now. When the page was first opened they could show an average since the server or the stream had started, so a busy server could look idle; they now cover about the last 10 seconds. A channel's CPU also includes Jellyfin re-encoding or repackaging it for a player, which used to count under Rest of system.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.34.0.0_jellyfin-10.11.zip",
+        "checksum": "030d76b5b96d9576fa87eb40503bbece",
+        "timestamp": "2026-12-22T18:03:01Z"
+      },
+      {
         "version": "1.33.1.0",
         "changelog": "A playback hiccup in a browser no longer leaves the server re-encoding a channel. When playback hit an error, Jellyfin's web player asked for the video to be re-encoded in full, which carried on until the channel was closed. The plugin now has Jellyfin copy the video again instead. If the player fails again soon after that, it really can't play the video, so Jellyfin re-encodes it as before. Other tuners aren't affected.",
         "targetAbi": "12.0.0.0",
