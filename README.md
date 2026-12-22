@@ -64,6 +64,8 @@ The plugin serves three things from Jellyfin itself, protected by a key it makes
 
 On start-up the plugin adds a tuner called **BBC Live TV (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Changes to the settings and the channel list wait for **Refresh Channels** or the daily channel refresh. The Settings tab shows both URLs in case you ever want to add them by hand.
 
+Browsers can't play MPEG-TS directly, so Jellyfin repackages the channel for them with the video copied, which costs very little. After any playback error, Jellyfin's web player asks for the video to be re-encoded instead, until the channel is closed. For BBC channels only, the plugin has the first retry copied again. If the player then fails within a minute, it can't play the copy, and Jellyfin re-encodes as usual; if it played for longer, it is copied again. Each decision is in the Log tab.
+
 Jellyfin plays and records the channels like any other tuner channel. The status page reads Jellyfin's sessions and DVR timers to see who's watching and what's recording. It finds the CPU use of each channel from the ffmpeg processes that are reading that channel's stream address.
 
 ## Settings
