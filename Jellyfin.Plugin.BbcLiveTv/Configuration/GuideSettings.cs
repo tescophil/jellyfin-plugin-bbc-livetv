@@ -36,6 +36,7 @@ public sealed record GuideSettings(bool ShowChannelNumbers, string ChannelNumber
                 config.DuplicateRequireWorking,
                 config.DuplicatePriority?.Trim(),
                 config.DuplicateMatching,
+                config.DuplicateCompareSchedules,
                 config.DuplicateAlwaysKeep?.Trim(),
                 config.DuplicateAlwaysSkip?.Trim()));
 

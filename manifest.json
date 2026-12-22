@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.31.1.0",
+        "changelog": "The duplicate check now compares programme schedules as well as names, as do the Pluto TV and Plex TV plugins, so it works the same whichever order you put them in. Channels with the same name are both kept when 20% or less of their schedule matches, and channels with similar names count as duplicates when 70% or more matches. If either channel has no guide, the name decides as before. Regional and other-language versions, such as BBC One Wales, are never matched on schedule. The Duplicates tab shows how much matched, and a new setting there turns the comparison off. The check also ignores spaces in names now.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.31.1.0_jellyfin-12.zip",
+        "checksum": "aa02f46b3035d81e4c2a5ac12afbb38a",
+        "timestamp": "2026-12-22T05:47:49Z"
+      },
+      {
+        "version": "1.31.0.0",
+        "changelog": "The duplicate check now compares programme schedules as well as names, as do the Pluto TV and Plex TV plugins, so it works the same whichever order you put them in. Channels with the same name are both kept when 20% or less of their schedule matches, and channels with similar names count as duplicates when 70% or more matches. If either channel has no guide, the name decides as before. Regional and other-language versions, such as BBC One Wales, are never matched on schedule. The Duplicates tab shows how much matched, and a new setting there turns the comparison off. The check also ignores spaces in names now.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.31.0.0_jellyfin-10.11.zip",
+        "checksum": "4b84922d875c5d0ba9874bd32f21be51",
+        "timestamp": "2026-12-22T05:47:49Z"
+      },
+      {
         "version": "1.30.1.0",
         "changelog": "Channel logos used as programme pictures now all look alike, matching the Plex TV and Pluto TV plugins: each logo is put on its own 16:9 picture with a plain background and an even margin, scaled to fit, so no logo is cropped or runs to the edges of the card. Programme pictures in the guide are now off by default for new installs (existing installs keep their setting); with them on, Jellyfin saves a copy of every programme picture on each Refresh Guide, which on one Raspberry Pi meant about 106 minutes instead of 20 and about 11 GB of pictures. Run Refresh Channels and then Refresh Guide once after updating.",
         "targetAbi": "12.0.0.0",
