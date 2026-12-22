@@ -51,7 +51,7 @@ Shown with **Show advanced**. The BBC, Pluto TV and Plex TV plugins share one du
 
 - The BBC plugin publishes which of its channels work, from the streams opened and from asking the BBC's media selector for each channel's stream, to `livetv-dedupe/bbc.json` in Jellyfin's data folder. The other plugins read it.
 - The tab lists the channels left out, the other copy and why, channels kept because the other copy doesn't work or only its name is similar, and the other tuners seen. **Check now** runs the check again.
-- Settings: turn the check on or off, the priority list (one per line, matched against each tuner's name and address in Live TV; a line `*` stands for every tuner not named, and without one, a tuner the list doesn't name, such as an aerial tuner, counts as higher than all of them), whether the other copy has to work, strict or loose name matching, whether to match similar names too when 70% or more of their schedules match (the same name is always a duplicate), and always-keep and always-leave-out lists.
+- Settings: turn the check on or off, the priority list (one per line, matched against each tuner's name and address in Live TV; a line `*` stands for every tuner not named, and without one, a tuner the list doesn't name, such as an aerial tuner, counts as higher than all of them), whether the other copy has to work, strict or loose name matching, whether to match similar names too when 70% or more of their programmes match (the same name is always a duplicate), and always-keep and always-leave-out lists.
 - The check runs when Jellyfin fetches the channel list (Refresh Channels or Jellyfin's Refresh Guide task). Settings changes and a check that finds something new wait for **Refresh Channels**, like every other change.
 
 ## How it works
