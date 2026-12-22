@@ -11,6 +11,7 @@
   <PropertyGroup Condition="'$(JellyfinVersion)' == '10.11'">
     <TargetFramework>net9.0</TargetFramework>
     <JellyfinPackageVersion>10.11.0</JellyfinPackageVersion>
+    <DefineConstants>$(DefineConstants);JELLYFIN_10_11</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(JellyfinVersion)' == '12'">

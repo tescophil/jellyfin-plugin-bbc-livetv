@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.36.1.0",
+        "changelog": "Channel logos fit in the Movies list on Jellyfin 12. Jellyfin shows films there on tall, poster-shaped cards and cut the sides off the wide logo card. Films now get a tall card as well, and the wide one is still used where Jellyfin shows wide cards. Nothing changes for other programmes, or on Jellyfin 10.11. You'll see it after Jellyfin's next Refresh Guide.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.36.1.0_jellyfin-12.zip",
+        "checksum": "0f46de32ae2c0b2bb104a50ceaab5e66",
+        "timestamp": "2026-12-22T22:26:18Z"
+      },
+      {
+        "version": "1.36.0.0",
+        "changelog": "Channel logos fit in the Movies list on Jellyfin 12. Jellyfin shows films there on tall, poster-shaped cards and cut the sides off the wide logo card. Films now get a tall card as well, and the wide one is still used where Jellyfin shows wide cards. Nothing changes for other programmes, or on Jellyfin 10.11. You'll see it after Jellyfin's next Refresh Guide.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.36.0.0_jellyfin-10.11.zip",
+        "checksum": "153e8b98a7732f2a79860eb389d216ab",
+        "timestamp": "2026-12-22T22:26:18Z"
+      },
+      {
         "version": "1.35.1.0",
         "changelog": "Programmes land in the right section of Jellyfin's Live TV. Films, sport, news and children's programmes are now worked out from the channel, iPlayer's label, the length and the episode details, with the same rules as the Pluto TV and Plex TV plugins.",
         "targetAbi": "12.0.0.0",

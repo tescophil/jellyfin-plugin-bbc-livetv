@@ -291,9 +291,19 @@ public static partial class Feeds
         {
             // The channel's logo instead of a blank card. A file path, not a web address, so Jellyfin's
             // Refresh Guide uses the file where it is and downloads nothing per programme.
+            // A film's main picture is the tall card, for Jellyfin's Movies list, and the 16:9 one is its thumbnail
+            // ("still"), which Jellyfin uses where it shows wide cards.
+            var tall = categories.Contains(Sections.Movie) ? ChannelLogoFiles.TallPathFor(channel) : null;
             writer.WriteStartElement("icon");
-            writer.WriteAttributeString("src", logo);
+            writer.WriteAttributeString("src", tall ?? logo);
             writer.WriteEndElement();
+            if (tall is not null)
+            {
+                writer.WriteStartElement("image");
+                writer.WriteAttributeString("type", "still");
+                writer.WriteString(logo);
+                writer.WriteEndElement();
+            }
         }
 
         // Lets Jellyfin tell episodes apart, so a series recording doesn't record the same episode twice

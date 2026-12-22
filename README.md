@@ -84,7 +84,8 @@ The **Settings** tab of the status page (shown with **Show advanced**) has:
 Turn channels on and off in the Channels tab. Settings changes that affect the channels or guide, and changes in the Channels tab, are listed as pending changes in the Channels tab until Jellyfin's next Refresh Guide. The plugin's refresh (the 3am run or **Refresh Channels**) runs one when **Refresh Jellyfin's guide after each channel refresh** is on; Jellyfin's own Refresh Guide task also picks them up. The schedule can be changed under **Dashboard > Sche## Programme pictures
 
 **Programme pictures in the guide** (in the Guide settings) is **off** by default. With it off, every programme shows its
-channel's logo instead, on a 16:9 card with an even margin, so the guide still looks tidy.
+channel's logo instead, on a 16:9 card with an even margin, so the guide still looks tidy. On Jellyfin 12, films
+also get a tall version of the card, so the logo fits the poster-shaped cards in the Movies list.
 
 Turning it on gives each programme its own picture, but it costs a lot of time and disk space:
 
