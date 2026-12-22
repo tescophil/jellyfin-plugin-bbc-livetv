@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.35.1.0",
+        "changelog": "Programmes land in the right section of Jellyfin's Live TV. Films, sport, news and children's programmes are now worked out from the channel, iPlayer's label, the length and the episode details, with the same rules as the Pluto TV and Plex TV plugins.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.35.1.0_jellyfin-12.zip",
+        "checksum": "dbeb7c4c058857c47fdaf8cf8c9e1f1b",
+        "timestamp": "2026-12-22T20:30:50Z"
+      },
+      {
+        "version": "1.35.0.0",
+        "changelog": "Programmes land in the right section of Jellyfin's Live TV. Films, sport, news and children's programmes are now worked out from the channel, iPlayer's label, the length and the episode details, with the same rules as the Pluto TV and Plex TV plugins.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.35.0.0_jellyfin-10.11.zip",
+        "checksum": "38f06d8978d7d5a0d77ebd1733894181",
+        "timestamp": "2026-12-22T20:30:50Z"
+      },
+      {
         "version": "1.34.1.0",
         "changelog": "The CPU figures on the status page now show what is happening now. When the page was first opened they could show an average since the server or the stream had started, so a busy server could look idle; they now cover about the last 10 seconds. A channel's CPU also includes Jellyfin re-encoding or repackaging it for a player, which used to count under Rest of system.",
         "targetAbi": "12.0.0.0",
