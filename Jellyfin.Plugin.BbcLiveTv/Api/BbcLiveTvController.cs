@@ -206,6 +206,7 @@ public class BbcLiveTvController : ControllerBase
             Activity.Add(ActivityKind.Stream, "Opened the stream", channel.Name);
         }
 
+        Shared.Cpu.CpuUse.Opened(channel.Id, $"{Request.Scheme}://{Request.Host}{Request.PathBase}{Request.Path}{Request.QueryString}");
         Response.StatusCode = StatusCodes.Status200OK;
         Response.ContentType = "video/mp2t";
         Response.Headers.CacheControl = "no-store";

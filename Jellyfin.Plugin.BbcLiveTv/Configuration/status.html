@@ -278,7 +278,7 @@
                     <div class="bbc-cpu" title="CPU use of the whole machine, all cores together (100% = every core busy)">
                         <div class="bbc-cpubar"><div id="cpuPlugin" class="seg plugin"></div><div id="cpuRest" class="seg rest"></div></div>
                         <div class="bbc-cpulegend">
-                            <span title="The ffmpeg processes Jellyfin runs to play and record the BBC channels"><i class="plugin"></i>BBC streams <b id="cpuPluginText">-</b></span>
+                            <span title="Every ffmpeg running for BBC channels: those fetching them, and those Jellyfin runs to re-encode or repackage them for players"><i class="plugin"></i>BBC streams <b id="cpuPluginText">-</b></span>
                             <span><i class="rest"></i>Rest of system <b id="cpuRestText">-</b></span>
                             <span class="bbc-sub" id="cpuTotalText"></span>
                         </div>
@@ -716,7 +716,7 @@
                             td(tr, st.join(', '), stSub.join(', ')).rowSpan = span;
                             td(tr, s.Region || 'UK').rowSpan = span;
                             td(tr, duration(s.Seconds)).rowSpan = span;
-                            td(tr, s.Cpu == null ? 'n/a' : pct(s.Cpu), null, 'bbc-cpucell').rowSpan = span;
+                            td(tr, !r.CpuReady ? 'measuring…' : s.Cpu == null ? 'n/a' : pct(s.Cpu), s.PlaybackCpu ? 'feed ' + pct(s.FeedCpu || 0) + ' · playback ' + pct(s.PlaybackCpu) : null, 'bbc-cpucell').rowSpan = span;
                         }
                         if (v) {
                             td(tr, v.User);
@@ -738,9 +738,9 @@
                 var rest = total == null ? null : total - plugin;
                 el('cpuPlugin').style.width = plugin + '%';
                 el('cpuRest').style.width = (rest || 0) + '%';
-                el('cpuPluginText').textContent = r.StreamsCpu == null ? 'n/a' : pct(plugin);
-                el('cpuRestText').textContent = rest == null ? 'n/a' : pct(rest);
-                el('cpuTotalText').textContent = 'CPU ' + (total == null ? '?' : pct(total)) + ' of ' + (r.Cores || '?') + ' cores';
+                el('cpuPluginText').textContent = !r.CpuReady ? '…' : r.StreamsCpu == null ? 'n/a' : pct(plugin);
+                el('cpuRestText').textContent = !r.CpuReady ? '…' : rest == null ? 'n/a' : pct(rest);
+                el('cpuTotalText').textContent = !r.CpuReady ? 'Measuring CPU…' : 'CPU ' + (total == null ? '?' : pct(total)) + ' of ' + (r.Cores || '?') + ' cores';
             }
 
             // ---------- coming up ----------
