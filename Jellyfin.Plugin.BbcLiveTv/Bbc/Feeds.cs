@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 using Jellyfin.Plugin.BbcLiveTv.Configuration;
+using Jellyfin.Plugin.Shared.Guide;
 
 namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 
@@ -17,6 +18,9 @@ namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 /// </summary>
 public static partial class Feeds
 {
+    /// <summary>The words the plugin's guide provider looks for (see LiveTvRegistration).</summary>
+    private static readonly SectionWords Sections = new("Film", "Sports", "News", "Children");
+
     /// <summary>
     /// Gets the channels that are turned on.
     /// </summary>
@@ -210,9 +214,10 @@ public static partial class Feeds
 
             foreach (var (channel, programmes) in list)
             {
-                foreach (var programme in programmes)
+                var categories = ProgrammeKinds.Categorise(channel.Name, channel.Group, programmes.Select(Facts).ToList(), Sections, trustFilms: true);
+                for (var i = 0; i < programmes.Count; i++)
                 {
-                    WriteProgramme(writer, channel, programme, withImages);
+                    WriteProgramme(writer, channel, programmes[i], categories[i], withImages);
                 }
             }
 
@@ -245,7 +250,15 @@ public static partial class Feeds
         return (series, int.Parse(match.Groups["episode"].Value, CultureInfo.InvariantCulture));
     }
 
-    private static void WriteProgramme(XmlWriter writer, BbcChannel channel, BbcProgramme programme, bool withImages)
+    private static ProgrammeFacts Facts(BbcProgramme programme)
+        => new(
+            programme.Title,
+            string.IsNullOrWhiteSpace(programme.Category) ? [] : [programme.Category],
+            (programme.End - programme.Start).TotalMinutes,
+            false,
+            ParseEpisodeNumbers(programme.Subtitle) is not null);
+
+    private static void WriteProgramme(XmlWriter writer, BbcChannel channel, BbcProgramme programme, IReadOnlyList<string> categories, bool withImages)
     {
         writer.WriteStartElement("programme");
         writer.WriteAttributeString("start", XmlTvTime(programme.Start));
@@ -263,23 +276,7 @@ public static partial class Feeds
             WriteText(writer, "desc", programme.Description);
         }
 
-        var categories = new List<string>();
-        if (!string.IsNullOrEmpty(programme.Category))
-        {
-            categories.Add(programme.Category);
-        }
-
-        if (channel.IsKids)
-        {
-            categories.Add("Children");
-        }
-
-        if (channel.IsNews)
-        {
-            categories.Add("News");
-        }
-
-        foreach (var category in categories.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var category in categories)
         {
             WriteText(writer, "category", category);
         }
