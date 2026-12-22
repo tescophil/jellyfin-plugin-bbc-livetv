@@ -112,7 +112,7 @@ public class PluginConfiguration : BasePluginConfiguration
     public string DuplicateMatching { get; set; } = "Strict";
 
     /// <summary>
-    /// Gets or sets a value indicating whether the duplicate check compares programme schedules as well as names.
+    /// Gets or sets a value indicating whether the duplicate check also matches similar names when their programme schedules match.
     /// </summary>
     public bool DuplicateCompareSchedules { get; set; } = true;
 

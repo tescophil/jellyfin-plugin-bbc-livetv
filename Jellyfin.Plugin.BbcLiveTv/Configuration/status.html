@@ -504,8 +504,8 @@
                             <option value="Loose">Loose: also ignore words such as "TV" and "Channel"</option>
                         </select>
                     </div>
-                    <label class="emby-checkbox-label"><input id="DuplicateCompareSchedules" type="checkbox" is="emby-checkbox" /><span>Compare the programme schedules too (recommended)</span></label>
-                    <div class="fieldDescription bbc-indent">Channels with the same name are both kept when their schedules clearly differ (20% or less the same), and channels with similar names count as duplicates when their schedules clearly match (70% or more). Without guide data for both, the name decides. The match is shown in the lists above.</div>
+                    <label class="emby-checkbox-label"><input id="DuplicateCompareSchedules" type="checkbox" is="emby-checkbox" /><span>Also match similar names when their programme schedules match</span></label>
+                    <div class="fieldDescription bbc-indent">Channels with similar names count as duplicates when 70% or more of their schedules match. Channels with the same name are always duplicates, whatever their schedules. To keep one anyway, add it to the always-keep list.</div>
                     <div class="inputContainer">
                         <label for="DuplicateAlwaysKeep" style="display:block">Always keep (one channel name per line)</label>
                         <textarea id="DuplicateAlwaysKeep" class="bbc-area" rows="3"></textarea>
