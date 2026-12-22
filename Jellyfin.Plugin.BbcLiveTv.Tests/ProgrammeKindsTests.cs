@@ -26,6 +26,16 @@ public class ProgrammeKindsTests
     [InlineData("Real Madrid TV", "Football", "Classic Match", "", 110, true, false, 2020, "Sports")]
     [InlineData("Mixed", "Entertainment", "Cup Final", "Soccer", 120, true, false, 2020, "Sports")]
     [InlineData("Comedy Hub", "Comedy", "Live at the Club", "Comedy,Stand-Up", 80, true, false, 2020, "")]
+    // Placeholders that run for days aren't films, but long films are
+    [InlineData("Afroland TV", "Entertainment", "Keeping Secrets", "Drama", 1410, true, false, 2020, "")]
+    [InlineData("Film Hub", "Movies", "Keeping Secrets", "Drama", 7170, true, false, 2020, "")]
+    [InlineData("Afroland TV", "Entertainment", "Keeping Secrets", "Drama", 120, true, false, 2020, "Movie")]
+    [InlineData("Film Hub", "Movies", "Gone with the Wind", "Drama", 290, true, false, 1939, "Movie")]
+    // Channels that run one maker's videos all day, and clips strung together
+    [InlineData("Mythical 24/7", "Comedy", "Throwback Three", "Comedy", 205, true, false, 2023, "")]
+    [InlineData("Mythical 24/7", "Comedy", "Another Special", "Comedy", 205, true, false, 2023, "")]
+    [InlineData("Mythical", "Comedy", "Throwback Three", "Comedy", 205, true, false, 2023, "")]
+    [InlineData("Movies 24/7", "Movies", "Rocky", "Drama", 125, true, false, 1976, "Movie")]
     // Documentaries and family shows aren't news or children's programmes
     [InlineData("Hoarders", "Reality", "Hoarders", "Documentary", 60, false, false, null, "")]
     [InlineData("Real Life", "Documentaries", "Hoarders", "Documentary,News", 60, false, true, null, "")]
