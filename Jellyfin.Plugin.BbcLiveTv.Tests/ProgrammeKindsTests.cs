@@ -43,6 +43,11 @@ public class ProgrammeKindsTests
     [InlineData("Hardcore Pawn", "Reality", "Hardcore Pawn", "Family", 30, false, true, null, "")]
     [InlineData("Hardcore Pawn", "Entertainment", "Hardcore Pawn", "Children", 30, false, true, null, "")]
     [InlineData("Mixed", "Entertainment", "Puppet Show", "Children", 30, false, true, null, "Kids")]
+    // Talk shows filed under "News & Information" aren't news, but a news channel's programmes are
+    [InlineData("Best of Dr. Phil", "Entertainment", "Dr. Phil", "News & Information", 49, false, true, null, "")]
+    [InlineData("Best of Dr. Phil", "Entertainment", "Dr. Phil", "News and Information,News", 49, false, true, null, "")]
+    [InlineData("Dr. Phil", "Daytime TV & Games", "Dr. Phil", "News", 49, false, true, null, "")]
+    [InlineData("Sky News", "News", "The World", "News & Information", 60, false, false, null, "News")]
     [InlineData("Sky News", "News", "Paper Review", "", 30, false, false, null, "News")]
     [InlineData("Mixed", "Entertainment", "Evening News", "News", 30, false, false, null, "News")]
     [InlineData("Sky Sports News", "Sports", "Good Morning Sports Fans", "", 60, false, false, null, "Sports")]
