@@ -16,6 +16,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     /// <inheritdoc />
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
+        // Before anything else, so that an old copy of the plugin can't stop Jellyfin from starting
+        OldCopies.RemoveServices(serviceCollection);
+
         serviceCollection.AddSingleton<BbcClient>();
         serviceCollection.AddSingleton(_ => new StreamStats());
         serviceCollection.AddSingleton<StreamRepackager>();

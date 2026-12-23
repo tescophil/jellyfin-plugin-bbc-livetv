@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.40.1.0",
+        "changelog": "Fixes Jellyfin not starting after the update that renamed the plugin to BBC TV. Jellyfin could load the old BBC Live TV version next to the new one, which stopped the server and emptied the plugin's settings. The plugin now switches off and deletes its old versions, and if its settings are lost it keeps the same channel addresses, so favourites and series recordings stay.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.40.1.0_jellyfin-12.zip",
+        "checksum": "b26d7ff0d27d43163913bee83d1c6484",
+        "timestamp": "2026-12-23T15:16:11Z"
+      },
+      {
+        "version": "1.40.0.0",
+        "changelog": "Fixes Jellyfin not starting after the update that renamed the plugin to BBC TV. Jellyfin could load the old BBC Live TV version next to the new one, which stopped the server and emptied the plugin's settings. The plugin now switches off and deletes its old versions, and if its settings are lost it keeps the same channel addresses, so favourites and series recordings stay.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.40.0.0_jellyfin-10.11.zip",
+        "checksum": "48358a77dc220b5016b25fe1c6739324",
+        "timestamp": "2026-12-23T15:16:11Z"
+      },
+      {
         "version": "1.39.1.0",
         "changelog": "Keeps the programme sorting rules in step with the Pluto TV and Plex TV plugins, where talk shows no longer count as news. BBC channels are sorted as before.",
         "targetAbi": "12.0.0.0",
