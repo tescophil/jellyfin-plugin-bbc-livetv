@@ -9,6 +9,7 @@ using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Configuration;
 using Jellyfin.Plugin.BbcLiveTv.Status;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Common.Plugins;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.LiveTv;
 using MediaBrowser.Model.LiveTv;
@@ -44,6 +45,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private readonly ITaskManager _taskManager;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly DuplicateCheck _duplicates;
+    private readonly IPluginManager _pluginManager;
     private readonly ILogger<LiveTvRegistration> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private CancellationTokenRegistration _startedRegistration;
@@ -63,6 +65,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// <param name="taskManager">Instance of the <see cref="ITaskManager"/> interface.</param>
     /// <param name="lifetime">Instance of the <see cref="IHostApplicationLifetime"/> interface.</param>
     /// <param name="duplicates">The duplicate check.</param>
+    /// <param name="pluginManager">Instance of the <see cref="IPluginManager"/> interface.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{LiveTvRegistration}"/> interface.</param>
     public LiveTvRegistration(
         ITunerHostManager tunerHostManager,
@@ -73,9 +76,11 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         ITaskManager taskManager,
         IHostApplicationLifetime lifetime,
         DuplicateCheck duplicates,
+        IPluginManager pluginManager,
         ILogger<LiveTvRegistration> logger)
     {
         _duplicates = duplicates;
+        _pluginManager = pluginManager;
         _tunerHostManager = tunerHostManager;
         _listingsManager = listingsManager;
         _configurationManager = configurationManager;
@@ -95,7 +100,16 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
 
         if (Plugin.Instance is { } plugin)
         {
-            _applied = GuideSettings.From(plugin.Configuration);
+            // An exception here would stop the whole of Jellyfin from starting
+            try
+            {
+                _applied = GuideSettings.From(plugin.Configuration);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "BBC TV: couldn't read the plugin's settings");
+            }
+
             plugin.ConfigurationChanged += OnConfigurationChanged;
         }
 
@@ -124,8 +138,29 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         _lock.Dispose();
     }
 
+    private void RemoveOldCopies()
+    {
+        if (Plugin.Instance is not { } plugin)
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var version in OldCopies.RemoveFolders(_pluginManager, plugin.Id, plugin.Version, _logger))
+            {
+                Activity.Add(ActivityKind.Setup, $"Removed the old version {version} from the plugins folder");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "BBC TV: couldn't remove an old version from the plugins folder");
+        }
+    }
+
     private async Task RegisterWhenReadyAsync()
     {
+        RemoveOldCopies();
         for (var attempt = 1; attempt <= 30; attempt++)
         {
             // Jellyfin's scheduled tasks (Refresh Guide among them) are only set up once start-up has finished
@@ -164,16 +199,19 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         try
         {
             var config = plugin.Configuration;
+            var liveTv = _configurationManager.GetConfiguration<LiveTvOptions>("livetv");
             if (string.IsNullOrEmpty(config.ApiKey))
             {
-                config.ApiKey = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+                // If the settings were lost, keep the key that Live TV still has: it's part of the channels' addresses,
+                // and Jellyfin sees a channel with a new address as a new channel (no favourites or series recordings)
+                config.ApiKey = liveTv.TunerHosts.Select(t => KeyFromUrl(t.Url)).FirstOrDefault(k => k is not null)
+                    ?? Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
                 plugin.SaveConfiguration();
             }
 
             var baseUrl = _applicationHost.GetApiUrlForLocalAccess(null, false).TrimEnd('/') + "/BbcLiveTv";
             var playlistUrl = $"{baseUrl}/playlist.m3u?key={config.ApiKey}";
             var guideUrl = $"{baseUrl}/guide.xml?key={config.ApiKey}";
-            var liveTv = _configurationManager.GetConfiguration<LiveTvOptions>("livetv");
 
             var tuner = liveTv.TunerHosts.FirstOrDefault(t => string.Equals(t.Id, config.TunerHostId, StringComparison.OrdinalIgnoreCase))
                 ?? liveTv.TunerHosts.FirstOrDefault(t => string.Equals(t.Type, "m3u", StringComparison.OrdinalIgnoreCase) && (t.Url ?? string.Empty).Contains(PathMarker, StringComparison.OrdinalIgnoreCase));
@@ -314,6 +352,18 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         {
             _lock.Release();
         }
+    }
+
+    /// <summary>
+    /// Gets the plugin's key from the address of its tuner.
+    /// </summary>
+    /// <param name="url">A tuner's address.</param>
+    /// <returns>The key, or <c>null</c> if it isn't this plugin's tuner or has no valid key.</returns>
+    public static string? KeyFromUrl(string? url)
+    {
+        const string Playlist = PathMarker + "playlist.m3u?key=";
+        var at = url?.IndexOf(Playlist, StringComparison.OrdinalIgnoreCase) ?? -1;
+        return at >= 0 && Guid.TryParseExact(url![(at + Playlist.Length)..], "N", out _) ? url[(at + Playlist.Length)..] : null;
     }
 
     private void OnConfigurationChanged(object? sender, BasePluginConfiguration e)
