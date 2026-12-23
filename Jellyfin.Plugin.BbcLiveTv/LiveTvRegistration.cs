@@ -388,6 +388,8 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 plugin.Configuration.PendingChannelChanges = [.. plugin.Configuration.PendingChannelChanges ?? [], .. changes];
                 plugin.SaveConfiguration();
             }
+
+            _duplicates.PublishSettings();
         }
 
         _ = RegisterAsync();

@@ -175,9 +175,15 @@ public sealed class DuplicateCheck : IDisposable
     public void Publish()
     {
         var config = Config;
-        var skipped = Skipped(config);
-        _dedupe.Publish(Channels(config, skipped), string.IsNullOrEmpty(config.TunerHostId) ? null : config.TunerHostId);
+        var channels = Channels(config);
+        ChannelDedupe.Mark(channels, config.DuplicateCheck && Last is { } last ? last.Skipped : []);
+        _dedupe.Publish(channels, string.IsNullOrEmpty(config.TunerHostId) ? null : config.TunerHostId, SettingsOf(config));
     }
+
+    /// <summary>
+    /// Tells the other plugins about changed settings, so they needn't wait for this plugin's next check.
+    /// </summary>
+    public void PublishSettings() => _dedupe.PublishSettings(SettingsOf(Config));
 
     /// <inheritdoc />
     public void Dispose()
@@ -201,7 +207,7 @@ public sealed class DuplicateCheck : IDisposable
                 return;
             }
 
-            var mine = Channels(config, new HashSet<string>()).Where(c => c.Published).ToList();
+            var mine = Channels(config).Where(c => c.Published).ToList();
             using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
             var tunerId = string.IsNullOrEmpty(config.TunerHostId) ? null : config.TunerHostId;
             var result = await _dedupe.FindSkipsAsync(mine, settings, tunerId, (c, ct) => ScheduleAsync(c, config, ct), cts.Token).ConfigureAwait(false);
@@ -327,7 +333,7 @@ public sealed class DuplicateCheck : IDisposable
         return known;
     }
 
-    private List<DedupeChannel> Channels(PluginConfiguration config, IReadOnlySet<string> skipped)
+    private List<DedupeChannel> Channels(PluginConfiguration config)
     {
         var stats = _stats.Snapshot();
         var enabled = Feeds.EnabledChannels(config).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -337,7 +343,7 @@ public sealed class DuplicateCheck : IDisposable
             Name = c.Name,
             GuideIds = [c.Id, c.Vpid, c.IblId],
             Working = LastKnown(c.Id, stats)?.Ok,
-            Published = enabled.Contains(c.Id) && !skipped.Contains(c.Id),
+            Published = enabled.Contains(c.Id),
         }).ToList();
     }
 }
