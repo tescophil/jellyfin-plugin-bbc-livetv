@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/logo.png" alt="BBC Live TV for Jellyfin" width="480"></p>
+<p align="center"><img src="docs/logo.png" alt="BBC TV for Jellyfin" width="480"></p>
 
 <p align="center"><a href="https://jellywatch.app/hub/bbc-live-tv"><img src="https://jellywatch.app/hub/bbc-live-tv/badge.svg" alt="Listed on JellyWatch Hub"></a></p>
 
-# BBC Live TV for Jellyfin
+# BBC TV for Jellyfin
 
 A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the programme guide from iPlayer.
 
@@ -13,7 +13,7 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 - **The BBC's live channels in Jellyfin Live TV:** BBC One, BBC Two, BBC Three, BBC Four, BBC News, BBC Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C, plus BBC One Scotland, Wales and Northern Ireland and BBC Two Wales and Northern Ireland. All of them are on by default, and you can turn any of them off in the Channels tab.
 - **The iPlayer programme guide** with titles, episode titles, synopses, categories, programme images, series and episode numbers, and repeat flags. It covers 28 hours by default, and you can change that. Films, sport, news and children's programmes are marked so that they show in the matching sections of Jellyfin's Live TV.
 - **Recording with Jellyfin's own DVR**, either one-off or as a series. The channels come from an ordinary M3U tuner and XMLTV guide.
-- **No setup.** The plugin adds its tuner and guide to Live TV by itself, and keeps them up to date. Like the Pluto TV and Plex TV plugins, it has a scheduled task, **Refresh BBC Live TV channels and check streams**, that runs at startup and every day at 3am. It checks the streams and duplicates, fetches the guide from iPlayer and saves it, and then, with **Refresh Jellyfin's guide after each channel refresh** on (the default), runs Jellyfin's Refresh Guide task so the new guide and any pending changes reach Live TV. Turn that setting off and the plugin never runs Refresh Guide itself, not even from **Refresh Channels**: changes wait for Jellyfin's own Refresh Guide.
+- **No setup.** The plugin adds its tuner and guide to Live TV by itself, and keeps them up to date. Like the Pluto TV and Plex TV plugins, it has a scheduled task, **Refresh BBC TV channels and check streams**, that runs at startup and every day at 3am. It checks the streams and duplicates, fetches the guide from iPlayer and saves it, and then, with **Refresh Jellyfin's guide after each channel refresh** on (the default), runs Jellyfin's Refresh Guide task so the new guide and any pending changes reach Live TV. Turn that setting off and the plugin never runs Refresh Guide itself, not even from **Refresh Channels**: changes wait for Jellyfin's own Refresh Guide.
 - **Channel numbers:** optional. Use the BBC's own Freeview numbers or number the channels 1, 2, 3 in alphabetical order, add an offset, or give any channel its own number.
 - **Duplicate check** shared with the Pluto TV and Plex TV plugins, so a channel isn't listed twice in Live TV. See [Duplicates](#duplicates).
 - **Channel logos** sized to sit in proportion with other channels, both in the guide and on channel cards.
@@ -22,7 +22,7 @@ A Jellyfin plugin that adds the BBC's live TV channels to **Live TV**, with the 
 
 ## Status page
 
-**BBC Live TV** appears in the dashboard's menu, under Plugins. It refreshes every few seconds and has three tabs: Status, Channels and Log. Click **Show advanced** at the right of the tabs to add two more, Duplicates and Settings. The page remembers your choice.
+**BBC TV** appears in the dashboard's menu, under Plugins. It refreshes every few seconds and has three tabs: Status, Channels and Log. Click **Show advanced** at the right of the tabs to add two more, Duplicates and Settings. The page remembers your choice.
 
 ### Status
 
@@ -62,7 +62,7 @@ The plugin serves three things from Jellyfin itself, protected by a key it makes
 - `/BbcLiveTv/guide.xml`: the programme guide in XMLTV, from the guide saved at the last channel refresh (the scheduled task or **Refresh Channels**), as the Pluto TV and Plex TV plugins do. The plugin reads it from iPlayer's schedules (`ibl.api.bbc.co.uk/ibl/v1/channels/<id>/schedule/<date>`) and keeps it in `guide.json` in its data folder, so it survives a restart. A channel that isn't in the saved guide yet, such as one just turned on, is fetched when Jellyfin asks.
 - `/BbcLiveTv/stream/<channel>.m3u8`: a channel's stream. The plugin asks the BBC's media selector (`open.live.bbc.co.uk/mediaselector/6/.../mediaset/iptv-all/vpid/<vpid>/format/json`) for the channel's HLS streams. It takes the first CDN that answers, picks the best variant (or the best under the quality cap), and, with **Repackage streams** on (the default), copies that stream into one continuous MPEG-TS stream with Jellyfin's own ffmpeg (no re-encoding), the way the Pluto TV plugin does. Those channels have `/BbcLiveTv/live/<channel>.ts` addresses, so Jellyfin can hand the stream straight to the player instead of remuxing it to its own HLS. Some TVs, such as LG webOS, pause just after a channel starts when they play Jellyfin's HLS. With it off, Jellyfin gets a playlist that points straight at the BBC.
 
-On start-up the plugin adds a tuner called **BBC Live TV (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Changes to the settings and the channel list wait for **Refresh Channels** or the daily channel refresh. The Settings tab shows both URLs in case you ever want to add them by hand.
+On start-up the plugin adds a tuner called **BBC TV (plugin)** and its XMLTV guide under **Dashboard > Live TV**, and it keeps their URLs up to date. If you remove them, they come back on the next restart. Changes to the settings and the channel list wait for **Refresh Channels** or the daily channel refresh. The Settings tab shows both URLs in case you ever want to add them by hand.
 
 Browsers can't play MPEG-TS directly, so Jellyfin repackages the channel for them with the video copied, which costs very little. After any playback error, Jellyfin's web player asks for the video to be re-encoded instead, until the channel is closed. For BBC channels only, the plugin has the first retry copied again. If the player then fails within a minute, it can't play the copy, and Jellyfin re-encodes as usual; if it played for longer, it is copied again. Each decision is in the Log tab.
 
@@ -108,7 +108,7 @@ duled Tasks**. Stream quality applies to the next stream opened.
 
 1. In Jellyfin, go to **Dashboard > Plugins > Repositories** (or **Catalog > Settings** on newer versions) and add:
    `https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/manifest.json`
-2. Find **BBC Live TV** in the catalogue (category Live TV) and install it.
+2. Find **BBC TV** in the catalogue (category Live TV) and install it.
 3. Restart Jellyfin.
 4. The plugin adds its tuner and guide and refreshes the guide once, the first time only. The channels then appear in **Live TV**.
 
@@ -116,7 +116,7 @@ Jellyfin picks the right build for its version: builds whose third version numbe
 
 ### By hand
 
-Unzip the build for your Jellyfin version from `dist/` into a new folder in Jellyfin's `plugins` folder (e.g. `/var/lib/jellyfin/plugins/BBC Live TV/`, or `/config/plugins/...` in Docker), restart Jellyfin and run **Refresh Guide** (Dashboard > Scheduled Tasks).
+Unzip the build for your Jellyfin version from `dist/` into a new folder in Jellyfin's `plugins` folder (e.g. `/var/lib/jellyfin/plugins/BBC TV/`, or `/config/plugins/...` in Docker), restart Jellyfin and run **Refresh Guide** (Dashboard > Scheduled Tasks).
 
 ## Build
 

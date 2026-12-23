@@ -137,7 +137,7 @@ public sealed partial class BbcClient
                 using var response = await client.GetAsync(new Uri(master), cancellationToken).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogDebug("BBC Live TV: {Url} answered {Status}", master, response.StatusCode);
+                    _logger.LogDebug("BBC TV: {Url} answered {Status}", master, response.StatusCode);
                     continue;
                 }
 
@@ -147,7 +147,7 @@ public sealed partial class BbcClient
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
             {
-                _logger.LogDebug(ex, "BBC Live TV: {Url} failed", master);
+                _logger.LogDebug(ex, "BBC TV: {Url} failed", master);
             }
         }
 
@@ -176,7 +176,7 @@ public sealed partial class BbcClient
                 using var response = await client.GetAsync(new Uri(master), cancellationToken).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogDebug("BBC Live TV: {Url} answered {Status}", master, response.StatusCode);
+                    _logger.LogDebug("BBC TV: {Url} answered {Status}", master, response.StatusCode);
                     continue;
                 }
 
@@ -185,7 +185,7 @@ public sealed partial class BbcClient
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
             {
-                _logger.LogDebug(ex, "BBC Live TV: {Url} failed", master);
+                _logger.LogDebug(ex, "BBC TV: {Url} failed", master);
             }
         }
 
@@ -337,7 +337,7 @@ public sealed partial class BbcClient
             if (!response.IsSuccessStatusCode)
             {
                 // Days past the end of the published schedule aren't an error
-                _logger.LogDebug("BBC Live TV: no schedule for {Channel} on {Date} ({Status})", channel.Name, date, response.StatusCode);
+                _logger.LogDebug("BBC TV: no schedule for {Channel} on {Date} ({Status})", channel.Name, date, response.StatusCode);
                 programmes = [];
             }
             else
@@ -349,7 +349,7 @@ public sealed partial class BbcClient
         catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
             // A missing day shouldn't take the rest of the guide down
-            _logger.LogWarning(ex, "BBC Live TV: couldn't read the schedule for {Channel} on {Date}", channel.Name, date);
+            _logger.LogWarning(ex, "BBC TV: couldn't read the schedule for {Channel} on {Date}", channel.Name, date);
             Status.Activity.Add(Status.ActivityKind.Warning, $"Couldn't read the schedule for {date}: {ex.Message}", channel.Name);
             return [];
         }

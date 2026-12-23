@@ -16,7 +16,7 @@ import zipfile
 
 REPO = "tescophil/jellyfin-plugin-bbc-livetv"
 GUID = "fbc49284-c2ba-4dac-856c-6934c7dcf709"
-NAME = "BBC Live TV"
+NAME = "BBC TV"
 TARGETS = [("12", "12.0.0.0", 1), ("10.11", "10.11.0.0", 0)]
 
 version, changelog = sys.argv[1], sys.argv[2]

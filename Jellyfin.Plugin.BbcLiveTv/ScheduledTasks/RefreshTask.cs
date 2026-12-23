@@ -39,7 +39,7 @@ public class RefreshTask : IScheduledTask
     }
 
     /// <inheritdoc />
-    public string Name => "Refresh BBC Live TV channels and check streams";
+    public string Name => "Refresh BBC TV channels and check streams";
 
     /// <inheritdoc />
     public string Key => TaskKey;
