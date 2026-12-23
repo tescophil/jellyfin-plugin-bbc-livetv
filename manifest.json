@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.39.1.0",
+        "changelog": "Keeps the programme sorting rules in step with the Pluto TV and Plex TV plugins, where talk shows no longer count as news. BBC channels are sorted as before.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.39.1.0_jellyfin-12.zip",
+        "checksum": "735af4cd7b53076a04e2ab7fda92c805",
+        "timestamp": "2026-12-23T14:36:21Z"
+      },
+      {
+        "version": "1.39.0.0",
+        "changelog": "Keeps the programme sorting rules in step with the Pluto TV and Plex TV plugins, where talk shows no longer count as news. BBC channels are sorted as before.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.39.0.0_jellyfin-10.11.zip",
+        "checksum": "dae0ec57631d3baee306e7ffa035be55",
+        "timestamp": "2026-12-23T14:36:21Z"
+      },
+      {
         "version": "1.38.1.0",
         "changelog": "Renamed to BBC TV, to match the Pluto TV and Plex TV plugins. The plugin's tuner is renamed to BBC TV (plugin); no refresh is needed.",
         "targetAbi": "12.0.0.0",
