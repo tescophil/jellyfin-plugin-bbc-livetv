@@ -227,7 +227,7 @@ public sealed class DuplicateCheck : IDisposable
         catch (Exception ex)
         {
             // Keep the last result rather than suddenly adding every duplicate back
-            _logger.LogWarning(ex, "BBC Live TV: the duplicate check failed");
+            _logger.LogWarning(ex, "BBC TV: the duplicate check failed");
             Activity.Add(ActivityKind.Warning, "The duplicate check failed, so the last result stands: " + ex.Message);
         }
     }
@@ -295,7 +295,7 @@ public sealed class DuplicateCheck : IDisposable
             }
             catch (Exception ex)
             {
-                _logger.LogDebug(ex, "BBC Live TV: no stream offered for {Channel}", channel.Name);
+                _logger.LogDebug(ex, "BBC TV: no stream offered for {Channel}", channel.Name);
                 _offered[channel.Id] = (false, DateTime.UtcNow);
             }
             finally

@@ -36,7 +36,7 @@ d.ellipse([bx + 20 * S, by + bh // 2 - 10 * S, bx + 40 * S, by + bh // 2 + 10 * 
 d.text((bx + 52 * S, by + bh // 2), "LIVE", font=fb, fill=(255, 255, 255), anchor="lm")
 # title
 ft = ImageFont.truetype("/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf", 96 * S)
-d.text((cx, int(H * 0.82)), "BBC Live TV", font=ft, fill=(245, 245, 250), anchor="mm")
+d.text((cx, int(H * 0.82)), "BBC TV", font=ft, fill=(245, 245, 250), anchor="mm")
 fs = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Medium.otf", 38 * S)
 d.text((cx, int(H * 0.92)), "for Jellyfin Live TV", font=fs, fill=(150, 160, 200), anchor="mm")
 img.resize((1280, 720), Image.LANCZOS).convert("RGB").save("images/logo.png", optimize=True)

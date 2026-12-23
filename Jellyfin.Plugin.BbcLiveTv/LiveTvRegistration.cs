@@ -28,13 +28,13 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// <summary>
     /// The name the tuner is given in Jellyfin's Live TV settings.
     /// </summary>
-    public const string TunerName = "BBC Live TV (plugin)";
-
-    private const string OldTunerName = "BBC iPlayer (plugin)";
+    public const string TunerName = "BBC TV (plugin)";
 
     private const string DirectStreamChange = "Channels play as plain video streams that TVs can play directly (new channel addresses)";
 
     private const string PathMarker = "/BbcLiveTv/";
+
+    private static readonly string[] OldTunerNames = ["BBC iPlayer (plugin)", "BBC Live TV (plugin)"];
 
     private readonly ITunerHostManager _tunerHostManager;
     private readonly IListingsManager _listingsManager;
@@ -194,16 +194,17 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 };
                 tuner.Url = playlistUrl;
                 tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
-                _logger.LogInformation("BBC Live TV: set up the M3U tuner at {Url}", baseUrl);
+                _logger.LogInformation("BBC TV: set up the M3U tuner at {Url}", baseUrl);
                 Activity.Add(ActivityKind.Setup, $"Set the M3U tuner \"{TunerName}\" in Live TV to {baseUrl}/playlist.m3u");
             }
 
-            // The plugin used to be called "BBC iPlayer Live TV", so give a tuner it made then the new name
-            if (string.Equals(tuner.FriendlyName, OldTunerName, StringComparison.Ordinal))
+            // The plugin used to be called "BBC iPlayer Live TV" and then "BBC Live TV", so give a tuner it made then the new name
+            if (OldTunerNames.Contains(tuner.FriendlyName, StringComparer.Ordinal))
             {
+                var oldName = tuner.FriendlyName;
                 tuner.FriendlyName = TunerName;
                 tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
-                Activity.Add(ActivityKind.Setup, $"Renamed the tuner \"{OldTunerName}\" to \"{TunerName}\"");
+                Activity.Add(ActivityKind.Setup, $"Renamed the tuner \"{oldName}\" to \"{TunerName}\"");
             }
 
             // Jellyfin turns "Ignore DTS" on for a new tuner, which makes its ffmpeg rebuild the BBC's timestamps
@@ -222,7 +223,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 tuner.IgnoreDts = false;
                 tuner.ReadAtNativeFramerate = false;
                 tuner = await _tunerHostManager.SaveTunerHost(tuner, false).ConfigureAwait(false);
-                _logger.LogInformation("BBC Live TV: turned off Ignore DTS and native frame rate reading on the tuner");
+                _logger.LogInformation("BBC TV: turned off Ignore DTS and native frame rate reading on the tuner");
                 Activity.Add(ActivityKind.Setup, $"Turned off \"Ignore DTS\" and \"Read input at native frame rate\" on the tuner \"{TunerName}\"");
             }
 
@@ -252,7 +253,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 listings.EnabledTuners = [.. listings.EnabledTuners.Where(t => !string.IsNullOrEmpty(t)), tuner.Id];
                 listings.EnabledTuners = listings.EnabledTuners.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 listings = await _listingsManager.SaveListingProvider(listings, false, false).ConfigureAwait(false);
-                _logger.LogInformation("BBC Live TV: set up the XMLTV guide at {Url}", baseUrl);
+                _logger.LogInformation("BBC TV: set up the XMLTV guide at {Url}", baseUrl);
                 Activity.Add(ActivityKind.Setup, $"Set the XMLTV guide in Live TV to {baseUrl}/guide.xml");
             }
 
@@ -299,12 +300,12 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         {
             if (logFailure)
             {
-                _logger.LogError(ex, "BBC Live TV: couldn't add the tuner and guide to Live TV. Add them by hand from the plugin's settings page.");
+                _logger.LogError(ex, "BBC TV: couldn't add the tuner and guide to Live TV. Add them by hand from the plugin's settings page.");
                 Activity.Add(ActivityKind.Error, "Couldn't add the tuner and guide to Live TV: " + ex.Message);
             }
             else
             {
-                _logger.LogDebug(ex, "BBC Live TV: couldn't add the tuner and guide to Live TV yet");
+                _logger.LogDebug(ex, "BBC TV: couldn't add the tuner and guide to Live TV yet");
             }
 
             return false;
@@ -372,7 +373,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Runs the plugin's refresh task (Refresh BBC Live TV channels and check streams), as the Pluto TV and Plex TV
+    /// Runs the plugin's refresh task (Refresh BBC TV channels and check streams), as the Pluto TV and Plex TV
     /// plugins' Refresh buttons do. It only runs Jellyfin's Refresh Guide task when "Refresh Jellyfin's guide after
     /// each channel refresh" is on.
     /// </summary>

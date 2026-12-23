@@ -216,7 +216,7 @@ public sealed class GuideStore : IDisposable
             }
             catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
             {
-                _logger.LogWarning(ex, "BBC Live TV: couldn't read the saved guide {Path}; it will be fetched again", _path);
+                _logger.LogWarning(ex, "BBC TV: couldn't read the saved guide {Path}; it will be fetched again", _path);
             }
 
             return _saved;
@@ -243,7 +243,7 @@ public sealed class GuideStore : IDisposable
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                _logger.LogWarning(ex, "BBC Live TV: couldn't save the guide to {Path}", _path);
+                _logger.LogWarning(ex, "BBC TV: couldn't save the guide to {Path}", _path);
             }
         }
     }

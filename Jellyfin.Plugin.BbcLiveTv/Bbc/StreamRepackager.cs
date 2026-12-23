@@ -84,7 +84,7 @@ public sealed class StreamRepackager
 
         using var process = new Process { StartInfo = psi };
         process.Start();
-        _logger.LogInformation("BBC Live TV: repackaging {Channel} (ffmpeg pid {Pid})", label, process.Id);
+        _logger.LogInformation("BBC TV: repackaging {Channel} (ffmpeg pid {Pid})", label, process.Id);
 
         var errors = new Queue<string>();
         async Task ReadErrorsAsync()
@@ -97,7 +97,7 @@ public sealed class StreamRepackager
                     continue;
                 }
 
-                _logger.LogDebug("BBC Live TV: {Channel} ffmpeg: {Line}", label, line);
+                _logger.LogDebug("BBC TV: {Channel} ffmpeg: {Line}", label, line);
                 lock (errors)
                 {
                     errors.Enqueue(line);
@@ -143,7 +143,7 @@ public sealed class StreamRepackager
         }
 
         await stderr.ConfigureAwait(false);
-        _logger.LogInformation("BBC Live TV: stopped repackaging {Channel}", label);
+        _logger.LogInformation("BBC TV: stopped repackaging {Channel}", label);
         lock (errors)
         {
             return cancellationToken.IsCancellationRequested ? string.Empty : string.Join(" / ", errors);

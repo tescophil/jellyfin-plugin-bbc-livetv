@@ -26,7 +26,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     }
 
     /// <inheritdoc />
-    public override string Name => "BBC Live TV";
+    public override string Name => "BBC TV";
 
     /// <inheritdoc />
     public override Guid Id => Guid.Parse("fbc49284-c2ba-4dac-856c-6934c7dcf709");
@@ -53,7 +53,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             new PluginPageInfo
             {
                 Name = "BbcLiveTv",
-                DisplayName = "BBC Live TV",
+                DisplayName = "BBC TV",
                 EmbeddedResourcePath = string.Format(CultureInfo.InvariantCulture, "{0}.Configuration.status.html", GetType().Namespace),
                 EnableInMainMenu = true,
                 MenuIcon = "live_tv",

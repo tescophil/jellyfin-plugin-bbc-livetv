@@ -178,7 +178,7 @@ public class StatusController : ControllerBase
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogDebug(ex, "BBC Live TV: couldn't read the Live TV recordings");
+            _logger.LogDebug(ex, "BBC TV: couldn't read the Live TV recordings");
             timersKnown = false;
             upcoming = null;
         }

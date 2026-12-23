@@ -1,12 +1,28 @@
 [
   {
     "guid": "fbc49284-c2ba-4dac-856c-6934c7dcf709",
-    "name": "BBC Live TV",
+    "name": "BBC TV",
     "description": "Adds BBC One, Two, Three, Four, News, Parliament, CBBC, CBeebies, BBC Scotland, BBC ALBA and S4C to Jellyfin Live TV, with the iPlayer programme guide. The Jellyfin server needs a UK internet connection.",
     "overview": "BBC live TV channels and iPlayer guide in Jellyfin Live TV",
     "owner": "tescophil",
     "category": "LiveTV",
     "versions": [
+      {
+        "version": "1.38.1.0",
+        "changelog": "Renamed to BBC TV, to match the Pluto TV and Plex TV plugins. The plugin's tuner is renamed to BBC TV (plugin); no refresh is needed.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.38.1.0_jellyfin-12.zip",
+        "checksum": "3b3e63bfbfc719e7382f2e8ad40132aa",
+        "timestamp": "2026-12-23T13:43:50Z"
+      },
+      {
+        "version": "1.38.0.0",
+        "changelog": "Renamed to BBC TV, to match the Pluto TV and Plex TV plugins. The plugin's tuner is renamed to BBC TV (plugin); no refresh is needed.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.38.0.0_jellyfin-10.11.zip",
+        "checksum": "5d583705167c594a7ec625a4512f500e",
+        "timestamp": "2026-12-23T13:43:50Z"
+      },
       {
         "version": "1.37.1.0",
         "changelog": "Fewer things in Movies that aren't films. A guide entry longer than five hours no longer counts as a film. The other new rules, for all-day clip channels, are shared with the Pluto TV and Plex TV plugins and don't affect BBC channels.",

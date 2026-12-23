@@ -135,7 +135,7 @@ public class BbcLiveTvController : ControllerBase
             var (playlist, fallbackUrl) = await _bbc.GetStreamPlaylistAsync(channel, config.MaxBitrate, cancellationToken).ConfigureAwait(false);
             if (_stats.Record(channel.Id, null))
             {
-                _logger.LogInformation("BBC Live TV: opening {Channel}", channel.Name);
+                _logger.LogInformation("BBC TV: opening {Channel}", channel.Name);
                 Activity.Add(ActivityKind.Stream, playlist is null ? "Opened the stream (passed the BBC's playlist straight through)" : "Opened the stream", channel.Name);
             }
 
@@ -149,7 +149,7 @@ public class BbcLiveTvController : ControllerBase
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogError(ex, "BBC Live TV: couldn't open {Channel}", channel.Name);
+            _logger.LogError(ex, "BBC TV: couldn't open {Channel}", channel.Name);
             _stats.Record(channel.Id, ex.Message);
             Activity.Add(ActivityKind.Error, "Couldn't open the stream: " + ex.Message, channel.Name);
             return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
@@ -178,7 +178,7 @@ public class BbcLiveTvController : ControllerBase
 
         if (!_repackager.Available)
         {
-            _logger.LogWarning("BBC Live TV: Jellyfin's ffmpeg wasn't found, so {Channel} can't be repackaged", channel.Name);
+            _logger.LogWarning("BBC TV: Jellyfin's ffmpeg wasn't found, so {Channel} can't be repackaged", channel.Name);
             return Redirect($"{Request.PathBase}/BbcLiveTv/stream/{channel.Id}.m3u8?key={key}");
         }
 
@@ -194,7 +194,7 @@ public class BbcLiveTvController : ControllerBase
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogError(ex, "BBC Live TV: couldn't open {Channel}", channel.Name);
+            _logger.LogError(ex, "BBC TV: couldn't open {Channel}", channel.Name);
             _stats.Record(channel.Id, ex.Message);
             Activity.Add(ActivityKind.Error, "Couldn't open the stream: " + ex.Message, channel.Name);
             return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
@@ -202,7 +202,7 @@ public class BbcLiveTvController : ControllerBase
 
         if (_stats.Record(channel.Id, null))
         {
-            _logger.LogInformation("BBC Live TV: opening {Channel}", channel.Name);
+            _logger.LogInformation("BBC TV: opening {Channel}", channel.Name);
             Activity.Add(ActivityKind.Stream, "Opened the stream", channel.Name);
         }
 
