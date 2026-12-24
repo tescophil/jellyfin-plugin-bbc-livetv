@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 
 /// <summary>
-/// The duplicate check shared with the Pluto TV and Plex TV plugins (Shared/ChannelDedupe.cs). By default BBC is the
+/// The duplicate check shared with the Pluto TV and Plex TV plugins (shared/common/ChannelDedupe.cs). By default BBC is the
 /// highest priority, so the BBC plugin normally leaves nothing out, but it publishes which of its channels work so the
 /// lower-priority plugins can leave their copies out. It only leaves a channel out itself when a higher-priority tuner
 /// (one named above BBC in the priority list, or a tuner the list doesn't name) has a working copy.

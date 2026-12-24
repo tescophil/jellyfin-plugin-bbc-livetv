@@ -1,5 +1,6 @@
 using System.Linq;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
+using Jellyfin.Plugin.Shared.Logos;
 using Xunit;
 
 namespace Jellyfin.Plugin.BbcLiveTv.Tests;

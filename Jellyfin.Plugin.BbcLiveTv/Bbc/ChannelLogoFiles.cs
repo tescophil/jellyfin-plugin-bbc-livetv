@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
+using Jellyfin.Plugin.Shared.Logos;
 
 namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 

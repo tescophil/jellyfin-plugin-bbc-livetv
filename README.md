@@ -121,6 +121,10 @@ Unzip the build for your Jellyfin version from `dist/` into a new folder in Jell
 
 ## Build
 
+Clone with `git clone --recurse-submodules`, because part of the code is in the
+[repo shared with the Pluto TV and Plex TV plugins](https://github.com/tescophil/jellyfin-livetv-shared), in `shared/`.
+That repo has its own tests.
+
 ```sh
 dotnet build -c Release                         # Jellyfin 10.11.x (net9.0)
 dotnet build -c Release -p:JellyfinVersion=12   # Jellyfin 12.x (net10.0)
