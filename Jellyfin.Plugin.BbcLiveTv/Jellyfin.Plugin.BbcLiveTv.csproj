@@ -49,16 +49,11 @@
     <PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.556" PrivateAssets="All" />
   </ItemGroup>
 
-  <!-- Shared/ChannelDedupe.cs is shared unchanged with the Pluto TV and Plex TV plugins, which use implicit usings. -->
-  <ItemGroup>
-    <Using Include="System" />
-    <Using Include="System.Collections.Generic" />
-    <Using Include="System.IO" />
-    <Using Include="System.Linq" />
-    <Using Include="System.Net.Http" />
-    <Using Include="System.Threading" />
-    <Using Include="System.Threading.Tasks" />
-  </ItemGroup>
+  <!-- Code shared with the other Live TV plugins: the tescophil/jellyfin-livetv-shared repo, a git submodule in shared/. -->
+  <Import Project="../shared/common/Common.props" Condition="Exists('../shared/common/Common.props')" />
+  <Target Name="CheckSharedCode" BeforeTargets="CollectPackageReferences;CoreCompile" Condition="!Exists('../shared/common/Common.props')">
+    <Error Text="The shared code is missing. Run: git submodule update --init" />
+  </Target>
 
   <ItemGroup>
     <None Remove="Configuration\*.html" />
