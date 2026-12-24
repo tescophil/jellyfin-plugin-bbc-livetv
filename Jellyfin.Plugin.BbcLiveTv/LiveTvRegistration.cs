@@ -8,6 +8,7 @@ using Jellyfin.Data.Events;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Configuration;
 using Jellyfin.Plugin.BbcLiveTv.Status;
+using Jellyfin.Plugin.Shared.Tasks;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Controller;
@@ -90,6 +91,11 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         _lifetime = lifetime;
         _logger = logger;
     }
+
+    /// <summary>
+    /// Gets or sets what the plugin's refresh task is doing, for the Channels tab.
+    /// </summary>
+    public string? RefreshPhase { get; set; }
 
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
@@ -413,16 +419,9 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// </summary>
     /// <returns>Whether it's running, how far it has got (percent), whether the plugin started it, and what's happening.</returns>
     public (bool Running, double? Progress, bool ByPlugin, string? Stage) GuideRefreshState()
-    {
-        var ours = FindPluginRefreshTask();
-        if (ours is null || ours.State == TaskState.Idle)
-        {
-            return (false, null, true, null);
-        }
-
-        // Queued but not started yet shows as 0
-        return (true, ours.CurrentProgress ?? 0, true, ours.State == TaskState.Running ? "Checking the streams and fetching the BBC guide" : "Starting");
-    }
+        => RefreshStatus.Of(_taskManager, ScheduledTasks.RefreshTask.TaskKey, RefreshPhase) is { } status
+            ? (true, status.Progress, true, status.Phase)
+            : (false, null, true, null);
 
     /// <summary>
     /// Runs the plugin's refresh task (Refresh BBC TV channels and check streams), as the Pluto TV and Plex TV

@@ -55,16 +55,29 @@ public class RefreshTask : IScheduledTask
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(progress);
+        try
+        {
+            await RunAsync(progress, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _registration.RefreshPhase = null;
+        }
+    }
 
+    private async Task RunAsync(IProgress<double> progress, CancellationToken cancellationToken)
+    {
         // Jellyfin answers 503 until start-up has finished, so at startup this can fail; the registration's own
         // retries then add the tuner and guide
         await _registration.RegisterAsync(false).ConfigureAwait(false);
         progress.Report(10);
 
+        _registration.RefreshPhase = "Checking streams";
         await _duplicates.Start().WaitAsync(cancellationToken).ConfigureAwait(false);
         progress.Report(40);
 
         // Fetch the guide now and save it, so Jellyfin's guide.xml request is answered from the saved copy
+        _registration.RefreshPhase = "Downloading the TV guide";
         var config = Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
         await _guide.UpdateAsync(config, new Scaled(progress, 40, 0.55), cancellationToken).ConfigureAwait(false);
         progress.Report(95);

@@ -1008,7 +1008,7 @@
                 if (r.GuideRefreshing) {
                     el('progressBox').style.display = '';
                     el('progressFill').style.width = p + '%';
-                    el('progressText').textContent = 'Refreshing channels - ' + p + '%' + (r.GuideStage ? ' - ' + r.GuideStage : '');
+                    el('progressText').textContent = (r.GuideStage || 'Working') + ' - ' + p + '%';
                     el('btnRefresh').disabled = true;
                     if (!refreshPoll) { refreshPoll = setInterval(refresh, 2000); }
                 } else {
