@@ -554,7 +554,7 @@
             var STATE_CLASS = { working: 'ok', untested: 'none', failing: 'bad', duplicate: 'warn', off: 'none' };
             var STATE_ORDER = ['working', 'untested', 'failing', 'duplicate', 'off'];
 
-            var channels = [], status = null, poll = null, refreshPoll = null;
+            var channels = [], status = null, poll = null, refreshPoll = null, refreshAsked = 0;
             var view = { sort: 'Name', dir: 1, page: 0, size: 25 }, numbersOn = false;
             function numberCell(c) {
                 var td = make('td', 'bbc-num');
@@ -1076,6 +1076,8 @@
                     el('progressBox').style.display = 'none';
                     el('btnRefresh').disabled = false;
                     if (refreshPoll) { clearInterval(refreshPoll); refreshPoll = null; }
+                    // The refresh is over, so "started" is old news. It can start a moment after the click.
+                    if (refreshAsked && Date.now() - refreshAsked > 3000) { el('actionMessage').textContent = ''; refreshAsked = 0; }
                 }
             }
             el('btnRefresh').addEventListener('click', function () {
@@ -1083,6 +1085,7 @@
                 el('actionMessage').textContent = '';
                 api('BbcLiveTv/Status/RefreshGuide', 'POST', {}).then(function (r) {
                     el('actionMessage').textContent = r.Message;
+                    refreshAsked = Date.now();
                     setTimeout(refresh, 800);
                 }, function () { el('btnRefresh').disabled = false; el('actionMessage').textContent = 'Could not start Refresh Channels.'; });
             });
