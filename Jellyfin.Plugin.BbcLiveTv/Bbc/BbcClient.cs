@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Shared.Subtitles;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
@@ -114,6 +115,79 @@ public sealed partial class BbcClient
 
         _streamCache[channel.Id] = (DateTime.UtcNow.Add(_streamTtl), urls);
         return urls;
+    }
+
+    /// <summary>
+    /// Finds out whether a channel's live stream has subtitles, from its HLS playlist and its DASH manifest. The plugin
+    /// plays the HLS one, but the BBC may only put them in the other.
+    /// </summary>
+    /// <param name="channel">The channel.</param>
+    /// <param name="scan">Gets what is found.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    public async Task ScanSubtitlesAsync(BbcChannel channel, SubtitleScan scan, CancellationToken cancellationToken)
+    {
+        using var client = CreateClient();
+        foreach (var master in await ResolveStreamsAsync(channel, cancellationToken).ConfigureAwait(false))
+        {
+            if (await TryGetTextAsync(client, master, cancellationToken).ConfigureAwait(false) is { } playlist)
+            {
+                scan.AddHlsMaster(playlist);
+                break;
+            }
+        }
+
+        // "iptv-all" is the list the plugin plays from; browsers use "pc", which is the DASH one
+        foreach (var selector in new[] { MediaSelector, MediaSelector.Replace("/iptv-all/", "/pc/", StringComparison.Ordinal) })
+        {
+            var json = await TryGetTextAsync(client, $"{selector}/{channel.Vpid}/format/json", cancellationToken).ConfigureAwait(false);
+            foreach (var manifest in DashManifests(json))
+            {
+                if (await TryGetTextAsync(client, manifest, cancellationToken).ConfigureAwait(false) is { } text)
+                {
+                    scan.AddDash(text);
+                    return;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the DASH manifests in a media selector answer, best first.
+    /// </summary>
+    /// <param name="json">The answer.</param>
+    /// <returns>Their addresses.</returns>
+    public static IReadOnlyList<string> DashManifests(string? json)
+    {
+        using var document = json is null ? null : ParseJson(json);
+        if (document?.RootElement is not { ValueKind: JsonValueKind.Object } root || !root.TryGetProperty("media", out var media) || media.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        return media.EnumerateArray()
+            .Where(m => m.ValueKind == JsonValueKind.Object && m.TryGetProperty("connection", out var c) && c.ValueKind == JsonValueKind.Array)
+            .SelectMany(m => m.GetProperty("connection").EnumerateArray())
+            .Where(c => string.Equals(GetString(c, "transferFormat"), "dash", StringComparison.OrdinalIgnoreCase)
+                && GetString(c, "href")?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true)
+            .OrderBy(c => int.TryParse(GetString(c, "priority"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var p) ? p : int.MaxValue)
+            .Select(c => GetString(c, "href")!)
+            .Distinct()
+            .ToList();
+    }
+
+    private async Task<string?> TryGetTextAsync(HttpClient client, string url, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await client.GetAsync(new Uri(url), cancellationToken).ConfigureAwait(false);
+            return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false) : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogDebug(ex, "BBC TV: {Url} failed", url);
+            return null;
+        }
     }
 
     /// <summary>

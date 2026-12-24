@@ -123,7 +123,11 @@
         #BbcLiveTvStatusPage .bbc-filter input, #BbcLiveTvStatusPage .bbc-filter select { width: 100%; box-sizing: border-box; padding: .35em; font-size: .88em;
             background: rgba(128,128,128,.15); color: inherit; border: 1px solid var(--bbc-line); border-radius: 4px; }
         #BbcLiveTvStatusPage .bbc-filter select option, #BbcLiveTvStatusPage #pageSize option, #BbcLiveTvStatusPage #upSize option { color: #000; }
-            display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        #BbcLiveTvStatusPage .bbc-cc { border: 1px solid currentColor; border-radius: 4px; background: none; color: #90caf9; font: inherit; font-size: .68em; font-weight: 700; line-height: 1.3; padding: 0 .35em; margin-left: .5em; vertical-align: middle; cursor: pointer; }
+        #BbcLiveTvStatusPage .bbc-cc.unknown { color: inherit; opacity: .4; }
+        #BbcLiveTvStatusPage .bbc-ccinfo { font-size: .85em; opacity: .8; margin-top: .2em; }
+        #BbcLiveTvStatusPage .bbc-tools select { padding: .55em .6em; font-size: .9em; border-radius: 6px; background: rgba(128,128,128,.15); color: inherit; border: 1px solid var(--bbc-line); }
+        #BbcLiveTvStatusPage .bbc-tools select option { color: #000; }
         #BbcLiveTvStatusPage .bbc-pill { display: inline-block; padding: .15em .7em; border-radius: 1em; font-size: .82em; white-space: nowrap; font-weight: 600; }
         #BbcLiveTvStatusPage .bbc-pill.ok { background: rgba(60,180,90,.22); color: #6fdc8c; }
         #BbcLiveTvStatusPage .bbc-pill.bad { background: rgba(220,70,70,.22); color: #ff8a8a; }
@@ -301,6 +305,7 @@
                 </div>
 
                 <div id="statusChannels" class="bbc-section"><span class="material-icons live_tv" aria-hidden="true"></span>Channels <span id="gridCount" class="bbc-sub"></span></div>
+                <div id="subTotal" class="bbc-sub" style="margin-bottom:.8em"></div>
                 <div class="bbc-gridtools">
                     <input id="gName" type="text" placeholder="Search channels" />
                     <label class="bbc-sub">Sort by
@@ -345,6 +350,12 @@
                             <span class="material-icons search" aria-hidden="true"></span>
                             <input id="fName" type="text" placeholder="Search channels" />
                         </div>
+                        <select id="fSubs" title="Show only channels with or without subtitles">
+                            <option value="">Subtitles: any</option>
+                            <option value="yes">With subtitles</option>
+                            <option value="no">None found</option>
+                            <option value="unknown">Not checked</option>
+                        </select>
                         <span class="bbc-spacer"></span>
                         <button id="btnIncludeShown" is="emby-button" type="button" class="raised" title="Turn on every channel in the list below"><span>Turn all shown on</span></button>
                         <button id="btnExcludeShown" is="emby-button" type="button" class="raised" title="Turn off every channel in the list below"><span>Turn all shown off</span></button>
@@ -862,14 +873,61 @@
                 channels.forEach(function (c) { present[c.State] = 1; });
                 fillSelect('fState', STATE_ORDER.filter(function (k) { return present[k]; }).map(function (k) { return { value: k, label: STATE_LABEL[k] }; }), 'All statuses');
             }
+            // ---------- subtitles ----------
+            // Subtitles is missing until a channel has been checked, and an empty list when none were found.
+            function subState(c) { return !c.Subtitles ? 'unknown' : c.Subtitles.length ? 'yes' : 'no'; }
+            function langName(code) {
+                if (!code || /^(und|mis|zxx)$/i.test(code)) { return ''; }
+                try { return new Intl.DisplayNames(undefined, { type: 'language' }).of(code) || code; } catch (e) { return code; }
+            }
+            function subText(c) {
+                if (!c.Subtitles) { return c.Enabled ? 'Subtitles not checked yet' : 'Subtitles are only checked for channels that are turned on'; }
+                var kinds = {};
+                c.Subtitles.forEach(function (t) {
+                    var k = t.Format + (t.Source === 'DASH' ? ' (DASH stream only)' : t.Format === 'Captions in the video' && !t.Seen ? ' (listed, not seen yet)' : '');
+                    var l = langName(t.Language);
+                    kinds[k] = kinds[k] || [];
+                    if (l && kinds[k].indexOf(l) < 0) { kinds[k].push(l); }
+                });
+                return Object.keys(kinds).map(function (k) { return k + (kinds[k].length ? ', ' + kinds[k].join(', ') : ''); }).join('; ');
+            }
+            function addSubBadge(nameEl, cell, c) {
+                var s = subState(c);
+                if (s === 'no') { return; }
+                var b = document.createElement('button');
+                b.type = 'button'; b.className = 'bbc-cc' + (s === 'unknown' ? ' unknown' : ''); b.textContent = s === 'yes' ? 'CC' : 'CC?';
+                b.title = (s === 'yes' ? 'Subtitles: ' : '') + subText(c);
+                b.addEventListener('click', function (e) {
+                    // Phones have no tooltips, so a tap shows the text under the name.
+                    e.stopPropagation();
+                    var info = cell.querySelector('.bbc-ccinfo');
+                    if (info) { info.remove(); return; }
+                    info = document.createElement('div'); info.className = 'bbc-ccinfo'; info.textContent = subText(c);
+                    cell.appendChild(info);
+                });
+                nameEl.appendChild(b);
+            }
+            function renderSubTotal() {
+                var on = channels.filter(function (c) { return c.Enabled; }), checked = on.filter(function (c) { return c.Subtitles; });
+                var withSubs = checked.filter(function (c) { return c.Subtitles.length; }), kinds = {};
+                withSubs.forEach(function (c) {
+                    var seen = {};
+                    c.Subtitles.forEach(function (t) { var k = t.Format + (t.Source === 'DASH' ? ' (DASH only)' : ''); if (!seen[k]) { seen[k] = true; kinds[k] = (kinds[k] || 0) + 1; } });
+                });
+                el('subTotal').textContent = !on.length ? '' : !checked.length ? 'Subtitles: not checked yet. Refresh Channels checks.'
+                    : 'Subtitles: ' + withSubs.length + ' of ' + checked.length + ' channels'
+                        + (withSubs.length ? ' (' + Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; }).map(function (k) { return kinds[k] + ' ' + k; }).join(', ') + '). Jellyfin can\'t show them on live channels yet.' : '');
+            }
+
             function filtered() {
                 var name = el('fName').value.trim().toLowerCase(), region = el('fRegion').value, group = el('fGroup').value,
-                    state = el('fState').value, err = el('fError').value.trim().toLowerCase();
+                    state = el('fState').value, err = el('fError').value.trim().toLowerCase(), subs = el('fSubs').value;
                 var rows = channels.filter(function (c) {
                     if (name && c.Name.toLowerCase().indexOf(name) < 0) { return false; }
                     if (region && c.Region !== region) { return false; }
                     if (group && c.Group !== group) { return false; }
                     if (state && c.State !== state) { return false; }
+                    if (subs && subState(c) !== subs) { return false; }
                     if (err && (c.Error || '').toLowerCase().indexOf(err) < 0) { return false; }
                     return true;
                 });
@@ -886,6 +944,7 @@
                 return rows;
             }
             function renderTable() {
+                renderSubTotal();
                 var rows = filtered();
                 var pages = Math.max(1, Math.ceil(rows.length / view.size));
                 if (view.page >= pages) { view.page = pages - 1; }
@@ -904,7 +963,9 @@
                     var logoTd = document.createElement('td'); logoTd.appendChild(logoBox(c.Logo)); tr.appendChild(logoTd);
                     tr.appendChild(numberCell(c));
                     var nameTd = document.createElement('td');
-                    nameTd.appendChild(make('div', 'bbc-name', c.Name));
+                    var nm = make('div', 'bbc-name', c.Name);
+                    nameTd.appendChild(nm);
+                    addSubBadge(nm, nameTd, c);
                     nameTd.appendChild(make('div', 'bbc-summary', c.Count ? 'Streamed ' + c.Count + ' time' + (c.Count === 1 ? '' : 's') + ', last ' + lastText(c.Last) : 'Not streamed yet'));
                     tr.appendChild(nameTd);
                     tr.appendChild(make('td', null, c.Region));
@@ -936,7 +997,7 @@
                 });
             });
             ['fName', 'fError'].forEach(function (id) { el(id).addEventListener('input', function () { view.page = 0; renderTable(); }); });
-            ['fRegion', 'fGroup', 'fState'].forEach(function (id) {
+            ['fRegion', 'fGroup', 'fState', 'fSubs'].forEach(function (id) {
                 el(id).addEventListener('change', function () { view.page = 0; renderTable(); renderCounts(); });
             });
             el('pageSize').addEventListener('change', function () { view.size = parseInt(el('pageSize').value, 10) || 25; view.page = 0; renderTable(); });
