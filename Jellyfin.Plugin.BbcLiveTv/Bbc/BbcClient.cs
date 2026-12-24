@@ -120,8 +120,8 @@ public sealed partial class BbcClient
     }
 
     /// <summary>
-    /// Finds out whether a channel's live stream has subtitles, from its HLS playlist and its DASH manifests. The plugin
-    /// plays the HLS one, but the BBC may only put them in the other.
+    /// Finds out whether a channel's live stream has subtitles. The BBC sends them as a DASH stream of their own, listed
+    /// as "captions" next to the picture's streams; the HLS playlist, which the plugin plays, has none.
     /// </summary>
     /// <param name="channel">The channel.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -149,6 +149,28 @@ public sealed partial class BbcClient
             var url = $"{MediaSelector.Replace("/iptv-all/", $"/{set}/", StringComparison.Ordinal)}/{channel.Vpid}/format/json";
             var json = await TryGetTextAsync(client, url, cancellationToken).ConfigureAwait(false);
             notes.Add($"BBC offers for {set}: " + DescribeOffer(json));
+            if (CaptionsType(json) is { } type)
+            {
+                foreach (var manifest in DashManifests(json, true).Take(3))
+                {
+                    if (await TryGetTextAsync(client, manifest, cancellationToken).ConfigureAwait(false) is { } text)
+                    {
+                        scan.AddDash(text);
+                        notes.Add($"Captions manifest ({set}) has: {DescribeDash(text)}; {DescribeSegments(text)}");
+                        break;
+                    }
+                }
+
+                if (!scan.Tracks.Any(t => t.Source == "DASH"))
+                {
+                    // The BBC lists them, whatever became of the manifest
+                    var ttml = type.Contains("tt", StringComparison.OrdinalIgnoreCase) && !type.Contains("vtt", StringComparison.OrdinalIgnoreCase);
+                    scan.AddListed(ttml ? SubtitleTrack.Ttml : "Captions", "DASH", $"captions {type}".TrimEnd());
+                }
+
+                return (scan, notes);
+            }
+
             foreach (var manifest in DashManifests(json).Take(3))
             {
                 if (await TryGetTextAsync(client, manifest, cancellationToken).ConfigureAwait(false) is not { } text)
@@ -165,6 +187,40 @@ public sealed partial class BbcClient
 
         // Without a DASH manifest, finding nothing proves nothing: leave the channel as not checked
         return (readDash || scan.Tracks.Count > 0 ? scan : new SubtitleScan(), notes);
+    }
+
+    /// <summary>
+    /// Gets the type of the captions a media selector answer offers, such as "application/ttml+xml".
+    /// </summary>
+    /// <param name="json">The answer.</param>
+    /// <returns>The type, empty if it isn't given, or <c>null</c> if there are no captions.</returns>
+    public static string? CaptionsType(string? json)
+    {
+        using var document = json is null ? null : ParseJson(json);
+        return document?.RootElement is { ValueKind: JsonValueKind.Object } root && root.TryGetProperty("media", out var media) && media.ValueKind == JsonValueKind.Array
+            ? media.EnumerateArray().Where(m => m.ValueKind == JsonValueKind.Object && GetString(m, "kind") == "captions").Select(m => GetString(m, "type") ?? string.Empty).FirstOrDefault()
+            : null;
+    }
+
+    /// <summary>
+    /// Says how the pieces of a DASH manifest's first track are addressed, which showing the subtitles will need.
+    /// </summary>
+    /// <param name="manifest">The manifest.</param>
+    /// <returns>The description.</returns>
+    public static string DescribeSegments(string manifest)
+    {
+        try
+        {
+            var root = XDocument.Parse(manifest).Root!;
+            var parts = new[] { root }.Concat(root.Descendants().Where(e => e.Name.LocalName is "SegmentTemplate" or "Representation" or "S").DistinctBy(e => e.Name.LocalName))
+                .Select(e => e.Name.LocalName + ": " + string.Join(' ', e.Attributes().Where(a => !a.IsNamespaceDeclaration && a.Name.LocalName != "schemaLocation").Select(a => $"{a.Name.LocalName}={a.Value}")));
+            var text = string.Join("; ", parts);
+            return text.Length > 700 ? text[..700] + "..." : text;
+        }
+        catch (XmlException)
+        {
+            return "no pieces";
+        }
     }
 
     /// <summary>
@@ -222,8 +278,9 @@ public sealed partial class BbcClient
     /// Gets the DASH manifests in a media selector answer, best first.
     /// </summary>
     /// <param name="json">The answer.</param>
+    /// <param name="captions">Whether to get those of the captions instead of the picture and sound.</param>
     /// <returns>Their addresses.</returns>
-    public static IReadOnlyList<string> DashManifests(string? json)
+    public static IReadOnlyList<string> DashManifests(string? json, bool captions = false)
     {
         using var document = json is null ? null : ParseJson(json);
         if (document?.RootElement is not { ValueKind: JsonValueKind.Object } root || !root.TryGetProperty("media", out var media) || media.ValueKind != JsonValueKind.Array)
@@ -232,7 +289,7 @@ public sealed partial class BbcClient
         }
 
         return media.EnumerateArray()
-            .Where(m => m.ValueKind == JsonValueKind.Object && m.TryGetProperty("connection", out var c) && c.ValueKind == JsonValueKind.Array)
+            .Where(m => m.ValueKind == JsonValueKind.Object && (GetString(m, "kind") == "captions") == captions && m.TryGetProperty("connection", out var c) && c.ValueKind == JsonValueKind.Array)
             .SelectMany(m => m.GetProperty("connection").EnumerateArray())
             .Where(c => string.Equals(GetString(c, "transferFormat"), "dash", StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrEmpty(GetString(c, "href")))
