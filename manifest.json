@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.42.1.0",
+        "changelog": "The Channels tab now says what a refresh is doing (checking streams, downloading the TV guide), with the same percentage as Jellyfin's dashboard, in the same way as the Pluto TV and Plex TV plugins. All three get it from Jellyfin's own task, so the page and the dashboard always agree.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.42.1.0_jellyfin-12.zip",
+        "checksum": "bd38e10a15a6eeed4185ddfb07103e6b",
+        "timestamp": "2026-12-24T22:13:22Z"
+      },
+      {
+        "version": "1.42.0.0",
+        "changelog": "The Channels tab now says what a refresh is doing (checking streams, downloading the TV guide), with the same percentage as Jellyfin's dashboard, in the same way as the Pluto TV and Plex TV plugins. All three get it from Jellyfin's own task, so the page and the dashboard always agree.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.42.0.0_jellyfin-10.11.zip",
+        "checksum": "cda215e550ffe4b2211393bf4c17c76f",
+        "timestamp": "2026-12-24T22:13:22Z"
+      },
+      {
         "version": "1.41.1.0",
         "changelog": "Changing the duplicate priority no longer lists channels twice. The BBC TV, Plex TV and Pluto TV plugins now share every channel they have, also those left out as duplicates, so the result no longer depends on which plugin refreshes first. If two plugins each put the other one higher in their priority lists, neither leaves channels out for the other and the Duplicates tab says so. Update all three plugins together.",
         "targetAbi": "12.0.0.0",
