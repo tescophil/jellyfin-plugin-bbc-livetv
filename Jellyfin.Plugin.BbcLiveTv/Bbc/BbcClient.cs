@@ -8,6 +8,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml;
+using System.Xml.Linq;
 using Jellyfin.Plugin.Shared.Subtitles;
 using Microsoft.Extensions.Logging;
 
@@ -118,37 +120,101 @@ public sealed partial class BbcClient
     }
 
     /// <summary>
-    /// Finds out whether a channel's live stream has subtitles, from its HLS playlist and its DASH manifest. The plugin
+    /// Finds out whether a channel's live stream has subtitles, from its HLS playlist and its DASH manifests. The plugin
     /// plays the HLS one, but the BBC may only put them in the other.
     /// </summary>
     /// <param name="channel">The channel.</param>
-    /// <param name="scan">Gets what is found.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task.</returns>
-    public async Task ScanSubtitlesAsync(BbcChannel channel, SubtitleScan scan, CancellationToken cancellationToken)
+    /// <returns>What was found, and notes for the log on what the BBC offers and what its streams hold.</returns>
+    public async Task<(SubtitleScan Scan, IReadOnlyList<string> Notes)> ScanSubtitlesAsync(BbcChannel channel, CancellationToken cancellationToken)
     {
         using var client = CreateClient();
+        var scan = new SubtitleScan();
+        var notes = new List<string>();
         foreach (var master in await ResolveStreamsAsync(channel, cancellationToken).ConfigureAwait(false))
         {
             if (await TryGetTextAsync(client, master, cancellationToken).ConfigureAwait(false) is { } playlist)
             {
                 scan.AddHlsMaster(playlist);
+                var kinds = MediaTypeRegex().Matches(playlist).Select(m => m.Groups[1].Value).Distinct().ToList();
+                notes.Add("HLS playlist has: " + (kinds.Count == 0 ? "no separate tracks" : string.Join(", ", kinds)));
                 break;
             }
         }
 
-        // "iptv-all" is the list the plugin plays from; browsers use "pc", which is the DASH one
-        foreach (var selector in new[] { MediaSelector, MediaSelector.Replace("/iptv-all/", "/pc/", StringComparison.Ordinal) })
+        // "iptv-all" is the list the plugin plays from; browsers use "pc", which has the DASH streams
+        var readDash = false;
+        foreach (var set in new[] { "iptv-all", "pc" })
         {
-            var json = await TryGetTextAsync(client, $"{selector}/{channel.Vpid}/format/json", cancellationToken).ConfigureAwait(false);
-            foreach (var manifest in DashManifests(json))
+            var url = $"{MediaSelector.Replace("/iptv-all/", $"/{set}/", StringComparison.Ordinal)}/{channel.Vpid}/format/json";
+            var json = await TryGetTextAsync(client, url, cancellationToken).ConfigureAwait(false);
+            notes.Add($"BBC offers for {set}: " + DescribeOffer(json));
+            foreach (var manifest in DashManifests(json).Take(3))
             {
-                if (await TryGetTextAsync(client, manifest, cancellationToken).ConfigureAwait(false) is { } text)
+                if (await TryGetTextAsync(client, manifest, cancellationToken).ConfigureAwait(false) is not { } text)
                 {
-                    scan.AddDash(text);
-                    return;
+                    continue;
                 }
+
+                readDash = true;
+                scan.AddDash(text);
+                notes.Add($"DASH manifest ({set}) has: " + DescribeDash(text));
+                break;
             }
+        }
+
+        // Without a DASH manifest, finding nothing proves nothing: leave the channel as not checked
+        return (readDash || scan.Tracks.Count > 0 ? scan : new SubtitleScan(), notes);
+    }
+
+    /// <summary>
+    /// Says what a media selector answer offers, such as "video dash x3, captions x1".
+    /// </summary>
+    /// <param name="json">The answer.</param>
+    /// <returns>The description.</returns>
+    public static string DescribeOffer(string? json)
+    {
+        using var document = json is null ? null : ParseJson(json);
+        if (document?.RootElement is not { ValueKind: JsonValueKind.Object } root)
+        {
+            return "no answer";
+        }
+
+        if (!root.TryGetProperty("media", out var media) || media.ValueKind != JsonValueKind.Array)
+        {
+            return "nothing (" + (GetString(root, "result") ?? "no reason given") + ")";
+        }
+
+        var offers = media.EnumerateArray().Where(m => m.ValueKind == JsonValueKind.Object).SelectMany(m =>
+        {
+            var kind = GetString(m, "kind") ?? "?";
+            var formats = m.TryGetProperty("connection", out var c) && c.ValueKind == JsonValueKind.Array
+                ? c.EnumerateArray().Select(x => GetString(x, "transferFormat") ?? GetString(x, "protocol") ?? "?")
+                : [];
+            return formats.Select(f => kind + " " + f);
+        });
+        var text = string.Join(", ", offers.GroupBy(o => o).Select(g => string.Create(CultureInfo.InvariantCulture, $"{g.Key} x{g.Count()}")));
+        return text.Length == 0 ? "nothing" : text;
+    }
+
+    /// <summary>
+    /// Says what tracks a DASH manifest has, such as "video/mp4 avc3, audio/mp4 mp4a, application/mp4 stpp".
+    /// </summary>
+    /// <param name="manifest">The manifest.</param>
+    /// <returns>The description.</returns>
+    public static string DescribeDash(string manifest)
+    {
+        try
+        {
+            return string.Join(", ", XDocument.Parse(manifest).Descendants().Where(e => e.Name.LocalName == "AdaptationSet").Select(set =>
+            {
+                string? Find(string name) => set.DescendantsAndSelf().Select(e => (string?)e.Attribute(name)).FirstOrDefault(v => !string.IsNullOrEmpty(v));
+                return $"{Find("mimeType") ?? Find("contentType") ?? "?"} {Find("codecs")?.Split('.')[0]}".Trim();
+            }).Distinct());
+        }
+        catch (XmlException)
+        {
+            return "something that isn't a manifest";
         }
     }
 
@@ -169,8 +235,9 @@ public sealed partial class BbcClient
             .Where(m => m.ValueKind == JsonValueKind.Object && m.TryGetProperty("connection", out var c) && c.ValueKind == JsonValueKind.Array)
             .SelectMany(m => m.GetProperty("connection").EnumerateArray())
             .Where(c => string.Equals(GetString(c, "transferFormat"), "dash", StringComparison.OrdinalIgnoreCase)
-                && GetString(c, "href")?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true)
+                && !string.IsNullOrEmpty(GetString(c, "href")))
             .OrderBy(c => int.TryParse(GetString(c, "priority"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var p) ? p : int.MaxValue)
+            .ThenByDescending(c => GetString(c, "href")!.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             .Select(c => GetString(c, "href")!)
             .Distinct()
             .ToList();
@@ -552,6 +619,9 @@ public sealed partial class BbcClient
         client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         return client;
     }
+
+    [GeneratedRegex("#EXT-X-MEDIA:[^\n]*TYPE=([A-Z-]+)")]
+    private static partial Regex MediaTypeRegex();
 
     [GeneratedRegex("URI=\"([^\"]*)\"")]
     private static partial Regex UriAttributeRegex();

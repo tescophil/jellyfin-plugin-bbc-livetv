@@ -26,7 +26,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<StreamRepackager>();
         serviceCollection.AddSingleton<GuideStore>();
         serviceCollection.AddSingleton<DuplicateCheck>();
-        serviceCollection.AddSingleton(new SubtitleStore(() => Plugin.Instance is { } plugin ? Path.Combine(plugin.DataFolderPath, "subtitles.json") : null));
+        serviceCollection.AddSingleton(new SubtitleStore(() => Plugin.Instance is { } plugin ? Path.Combine(plugin.DataFolderPath, "subtitles-2.json") : null));
         serviceCollection.AddSingleton<SubtitleCheck>();
         serviceCollection.AddSingleton<LiveTvRegistration>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<LiveTvRegistration>());

@@ -41,6 +41,7 @@ public sealed class SubtitleCheck
     public async Task RunAsync(IReadOnlyCollection<BbcChannel> channels, CancellationToken cancellationToken)
     {
         var scans = new ConcurrentDictionary<string, SubtitleScan>(StringComparer.OrdinalIgnoreCase);
+        var notes = new ConcurrentDictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
         using var limiter = new SemaphoreSlim(4);
         await Task.WhenAll(channels.Select(async channel =>
         {
@@ -50,7 +51,7 @@ public sealed class SubtitleCheck
             {
                 using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 limit.CancelAfter(TimeSpan.FromSeconds(30));
-                await _bbc.ScanSubtitlesAsync(channel, scan, limit.Token).ConfigureAwait(false);
+                (scan, notes[channel.Id]) = await _bbc.ScanSubtitlesAsync(channel, limit.Token).ConfigureAwait(false);
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
@@ -68,6 +69,21 @@ public sealed class SubtitleCheck
         if (channels.FirstOrDefault(c => scans[c.Id].Example is not null) is { } example)
         {
             Activity.Add(ActivityKind.Info, "Subtitle track as listed: " + scans[example.Id].Example, example.Name);
+        }
+
+        var unknown = channels.Where(c => !scans[c.Id].Looked).Select(c => c.Name).ToList();
+        if (unknown.Count > 0)
+        {
+            Activity.Add(ActivityKind.Warning, "Couldn't check for subtitles, as the DASH stream couldn't be read: " + string.Join(", ", unknown));
+        }
+
+        // What the BBC sends for one channel; the others are the same
+        if (channels.FirstOrDefault(c => notes.ContainsKey(c.Id)) is { } first)
+        {
+            foreach (var note in notes[first.Id])
+            {
+                Activity.Add(ActivityKind.Info, note, first.Name);
+            }
         }
     }
 }

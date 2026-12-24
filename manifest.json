@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.44.1.0",
+        "changelog": "Subtitle check: channels now only show as having no subtitles when the BBC's DASH stream could be read; otherwise they show as not checked, and the log says so. The log also lists what the BBC sends for one channel. The Refresh Channels started message now goes away when the refresh is done.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.44.1.0_jellyfin-12.zip",
+        "checksum": "da973561bba9b2112a0a49ffc1ffdd05",
+        "timestamp": "2026-12-24T22:44:22Z"
+      },
+      {
+        "version": "1.44.0.0",
+        "changelog": "Subtitle check: channels now only show as having no subtitles when the BBC's DASH stream could be read; otherwise they show as not checked, and the log says so. The log also lists what the BBC sends for one channel. The Refresh Channels started message now goes away when the refresh is done.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.44.0.0_jellyfin-10.11.zip",
+        "checksum": "c357ff48a4880e4c498d8ef0f3aae088",
+        "timestamp": "2026-12-24T22:44:22Z"
+      },
+      {
         "version": "1.43.1.0",
         "changelog": "See which channels have subtitles: the channel refresh now also looks for them, and the Channels tab shows a CC badge next to the name. Tap it for the format and languages. There is a With subtitles filter, and the Status tab has the total. Jellyfin can't show these subtitles on live channels yet; this shows what the BBC sends. Also fixes the shape of the status labels in the channel list.",
         "targetAbi": "12.0.0.0",
