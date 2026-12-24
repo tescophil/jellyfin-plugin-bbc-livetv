@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.45.1.0",
+        "changelog": "The CC badge now finds the BBC's subtitles. The BBC sends them as a separate captions stream, which the check did not look at before. The log notes how that stream is laid out. Jellyfin cannot show these subtitles on live channels yet.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.45.1.0_jellyfin-12.zip",
+        "checksum": "478bb0c1884900a8ad74c9fba8982856",
+        "timestamp": "2026-12-24T23:15:56Z"
+      },
+      {
+        "version": "1.45.0.0",
+        "changelog": "The CC badge now finds the BBC's subtitles. The BBC sends them as a separate captions stream, which the check did not look at before. The log notes how that stream is laid out. Jellyfin cannot show these subtitles on live channels yet.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.45.0.0_jellyfin-10.11.zip",
+        "checksum": "ca7140c11237b316a3187cc9716c153b",
+        "timestamp": "2026-12-24T23:15:56Z"
+      },
+      {
         "version": "1.44.1.0",
         "changelog": "Subtitle check: channels now only show as having no subtitles when the BBC's DASH stream could be read; otherwise they show as not checked, and the log says so. The log also lists what the BBC sends for one channel. The Refresh Channels started message now goes away when the refresh is done.",
         "targetAbi": "12.0.0.0",
