@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.43.1.0",
+        "changelog": "See which channels have subtitles: the channel refresh now also looks for them, and the Channels tab shows a CC badge next to the name. Tap it for the format and languages. There is a With subtitles filter, and the Status tab has the total. Jellyfin can't show these subtitles on live channels yet; this shows what the BBC sends. Also fixes the shape of the status labels in the channel list.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.43.1.0_jellyfin-12.zip",
+        "checksum": "55dff15bdb40e7b5bdad6a0ef4e4b328",
+        "timestamp": "2026-12-24T22:27:42Z"
+      },
+      {
+        "version": "1.43.0.0",
+        "changelog": "See which channels have subtitles: the channel refresh now also looks for them, and the Channels tab shows a CC badge next to the name. Tap it for the format and languages. There is a With subtitles filter, and the Status tab has the total. Jellyfin can't show these subtitles on live channels yet; this shows what the BBC sends. Also fixes the shape of the status labels in the channel list.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.43.0.0_jellyfin-10.11.zip",
+        "checksum": "cbf9af74f1e64eda08798106a5c8c35b",
+        "timestamp": "2026-12-24T22:27:42Z"
+      },
+      {
         "version": "1.42.1.0",
         "changelog": "The Channels tab now says what a refresh is doing (checking streams, downloading the TV guide), with the same percentage as Jellyfin's dashboard, in the same way as the Pluto TV and Plex TV plugins. All three get it from Jellyfin's own task, so the page and the dashboard always agree.",
         "targetAbi": "12.0.0.0",
