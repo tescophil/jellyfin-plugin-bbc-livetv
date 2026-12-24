@@ -8,6 +8,7 @@ using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Status;
 using Jellyfin.Plugin.Shared.Cpu;
+using Jellyfin.Plugin.Shared.Subtitles;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Entities;
@@ -40,6 +41,7 @@ public class StatusController : ControllerBase
     private readonly LiveTvRegistration _registration;
     private readonly DuplicateCheck _duplicates;
     private readonly GuideStore _guideStore;
+    private readonly SubtitleStore _subtitles;
     private readonly ILogger<StatusController> _logger;
 
     /// <summary>
@@ -54,6 +56,7 @@ public class StatusController : ControllerBase
     /// <param name="registration">The tuner and guide registration.</param>
     /// <param name="duplicates">The duplicate check.</param>
     /// <param name="guideStore">The saved guide.</param>
+    /// <param name="subtitles">Which channels have subtitles.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{StatusController}"/> interface.</param>
     public StatusController(
         ISessionManager sessionManager,
@@ -65,9 +68,11 @@ public class StatusController : ControllerBase
         LiveTvRegistration registration,
         DuplicateCheck duplicates,
         GuideStore guideStore,
+        SubtitleStore subtitles,
         ILogger<StatusController> logger)
     {
         _guideStore = guideStore;
+        _subtitles = subtitles;
         _duplicates = duplicates;
         _configurationManager = configurationManager;
         _sessionManager = sessionManager;
@@ -215,6 +220,7 @@ public class StatusController : ControllerBase
             .ToList();
 
         var lastGuide = _guideStore.Last;
+        var subtitles = _subtitles.All();
         var numbers = Feeds.ChannelNumbers(config);
         var schemeNumbers = Feeds.SchemeNumbers(config);
         var customNumbers = Feeds.NumberOverrides(config);
@@ -241,6 +247,7 @@ public class StatusController : ControllerBase
                     c.IsRegional,
                     Enabled = isEnabled,
                     State = state,
+                    Subtitles = subtitles.TryGetValue(c.Id, out var tracks) ? tracks.Select(t => new { t.Format, t.Language, t.Source, t.Seen }) : null,
                     Error = duplicate is not null ? "Left out as a duplicate of " + duplicate.Reason : failing ? s!.LastError : noGuide ? "No programmes in the last guide" : null,
                     ErrorAt = failing ? s!.LastErrorAt : noGuide ? lastGuide!.Finished : (DateTime?)null,
                     Count = s?.Opens ?? 0,

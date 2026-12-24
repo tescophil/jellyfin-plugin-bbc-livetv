@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
@@ -24,6 +25,7 @@ public class RefreshTask : IScheduledTask
     private readonly LiveTvRegistration _registration;
     private readonly DuplicateCheck _duplicates;
     private readonly GuideStore _guide;
+    private readonly SubtitleCheck _subtitles;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RefreshTask"/> class.
@@ -31,8 +33,10 @@ public class RefreshTask : IScheduledTask
     /// <param name="registration">The Live TV registration.</param>
     /// <param name="duplicates">The duplicate check.</param>
     /// <param name="guide">The saved guide.</param>
-    public RefreshTask(LiveTvRegistration registration, DuplicateCheck duplicates, GuideStore guide)
+    /// <param name="subtitles">The subtitle check.</param>
+    public RefreshTask(LiveTvRegistration registration, DuplicateCheck duplicates, GuideStore guide, SubtitleCheck subtitles)
     {
+        _subtitles = subtitles;
         _guide = guide;
         _registration = registration;
         _duplicates = duplicates;
@@ -77,9 +81,12 @@ public class RefreshTask : IScheduledTask
         progress.Report(40);
 
         // Fetch the guide now and save it, so Jellyfin's guide.xml request is answered from the saved copy
-        _registration.RefreshPhase = "Downloading the TV guide";
         var config = Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
-        await _guide.UpdateAsync(config, new Scaled(progress, 40, 0.55), cancellationToken).ConfigureAwait(false);
+        _registration.RefreshPhase = "Looking for subtitles";
+        await _subtitles.RunAsync(Feeds.EnabledChannels(config).ToList(), cancellationToken).ConfigureAwait(false);
+        progress.Report(50);
+        _registration.RefreshPhase = "Downloading the TV guide";
+        await _guide.UpdateAsync(config, new Scaled(progress, 50, 0.45), cancellationToken).ConfigureAwait(false);
         progress.Report(95);
 
         if (!config.RefreshJellyfinGuide)
