@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.48.1.0",
+        "changelog": "Subtitles for the BBC's live channels, with the speakers' colours, through the Now and Next plugin (1.36 or later): press the yellow button. Refresh Channels now reads the subtitles themselves, so channels where words were seen get a solid CC badge. Subtitles are only fetched while someone has them on.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.48.1.0_jellyfin-12.zip",
+        "checksum": "1af737e17d67f58b39a55a25f7487b8b",
+        "timestamp": "2026-12-25T13:24:37Z"
+      },
+      {
+        "version": "1.48.0.0",
+        "changelog": "Subtitles for the BBC's live channels, with the speakers' colours, through the Now and Next plugin (1.36 or later): press the yellow button. Refresh Channels now reads the subtitles themselves, so channels where words were seen get a solid CC badge. Subtitles are only fetched while someone has them on.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.48.0.0_jellyfin-10.11.zip",
+        "checksum": "16e98bf55ace0fafae03e9b6e1992629",
+        "timestamp": "2026-12-25T13:24:37Z"
+      },
+      {
         "version": "1.47.1.0",
         "changelog": "Clearing out ended programmes now only covers this plugin's own channels (Jellyfin 12). The last version cleared ended programmes from every tuner's part of the guide. Now only the BBC's are cleared, and other tuners' programmes are left alone.",
         "targetAbi": "12.0.0.0",

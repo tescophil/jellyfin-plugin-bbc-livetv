@@ -8,6 +8,8 @@ using Jellyfin.Data.Events;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Configuration;
 using Jellyfin.Plugin.BbcLiveTv.Status;
+using Jellyfin.Plugin.Shared.Streaming;
+using Jellyfin.Plugin.Shared.Subtitles;
 using Jellyfin.Plugin.Shared.Tasks;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
@@ -46,6 +48,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     private readonly ITaskManager _taskManager;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly DuplicateCheck _duplicates;
+    private readonly SubtitleStore _subtitles;
     private readonly IPluginManager _pluginManager;
     private readonly ILogger<LiveTvRegistration> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -66,6 +69,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
     /// <param name="taskManager">Instance of the <see cref="ITaskManager"/> interface.</param>
     /// <param name="lifetime">Instance of the <see cref="IHostApplicationLifetime"/> interface.</param>
     /// <param name="duplicates">The duplicate check.</param>
+    /// <param name="subtitles">Which channels have subtitles.</param>
     /// <param name="pluginManager">Instance of the <see cref="IPluginManager"/> interface.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{LiveTvRegistration}"/> interface.</param>
     public LiveTvRegistration(
@@ -77,10 +81,12 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
         ITaskManager taskManager,
         IHostApplicationLifetime lifetime,
         DuplicateCheck duplicates,
+        SubtitleStore subtitles,
         IPluginManager pluginManager,
         ILogger<LiveTvRegistration> logger)
     {
         _duplicates = duplicates;
+        _subtitles = subtitles;
         _pluginManager = pluginManager;
         _tunerHostManager = tunerHostManager;
         _listingsManager = listingsManager;
@@ -117,6 +123,9 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             }
 
             plugin.ConfigurationChanged += OnConfigurationChanged;
+
+            // For the CC badge in Now and Next
+            LiveSubtitles.ShareChannels("BbcLiveTv", server => !plugin.Configuration.RepackageStreams ? [] : _subtitles.Showable().Select(id => Feeds.StreamUrl(server + "/BbcLiveTv", id, plugin.Configuration.RepackageStreams, plugin.Configuration.ApiKey)).ToArray());
         }
 
         _taskManager.TaskExecuting += OnTaskExecuting;

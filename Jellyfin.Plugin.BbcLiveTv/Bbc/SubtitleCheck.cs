@@ -71,6 +71,11 @@ public sealed class SubtitleCheck
             Activity.Add(ActivityKind.Info, "Subtitle track as listed: " + scans[example.Id].Example, example.Name);
         }
 
+        foreach (var (channel, message) in SubtitleScan.TextReport(channels.Select(c => (c.Name, scans[c.Id]))).Where(r => r.Channel is not null))
+        {
+            Activity.Add(ActivityKind.Info, message, channel);
+        }
+
         var unknown = channels.Where(c => !scans[c.Id].Looked).Select(c => c.Name).ToList();
         if (unknown.Count > 0)
         {

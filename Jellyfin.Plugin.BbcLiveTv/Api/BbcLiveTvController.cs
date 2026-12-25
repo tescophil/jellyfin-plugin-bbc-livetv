@@ -211,7 +211,7 @@ public class BbcLiveTvController : ControllerBase
         Response.ContentType = "video/mp2t";
         Response.Headers.CacheControl = "no-store";
         await Response.StartAsync(cancellationToken).ConfigureAwait(false);
-        var errors = await _repackager.RunAsync(url, Response.Body, channel.Id, channel.Name, HttpContext.RequestAborted).ConfigureAwait(false);
+        var errors = await _repackager.RunAsync(url, Response.Body, channel.Id, channel.Name, live => _bbc.FollowCaptions(channel, url, live), HttpContext.RequestAborted).ConfigureAwait(false);
         if (errors.Length > 0)
         {
             Activity.Add(ActivityKind.Warning, "The stream stopped: " + errors, channel.Name);

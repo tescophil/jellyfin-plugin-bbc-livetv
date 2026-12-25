@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Shared.Streaming;
 using MediaBrowser.Controller.MediaEncoding;
 using Microsoft.Extensions.Logging;
 
@@ -18,7 +21,7 @@ namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 /// seconds after a channel starts. Given a plain MPEG-TS stream, as from the Pluto TV plugin, they don't. Video and
 /// audio are copied, so this costs next to no CPU.
 /// </remarks>
-public sealed class StreamRepackager
+public sealed partial class StreamRepackager
 {
     private readonly IMediaEncoder _encoder;
     private readonly ILogger<StreamRepackager> _logger;
@@ -44,15 +47,18 @@ public sealed class StreamRepackager
     /// </summary>
     /// <param name="url">The BBC's HLS playlist.</param>
     /// <param name="channelId">The channel's id, put in ffmpeg's command line for the status page's CPU figures.</param>
+    /// <param name="streamId">This stream's id, sent along as its service name so that Now and Next can tell which one a player has.</param>
     /// <returns>The arguments.</returns>
-    public static IReadOnlyList<string> BuildArguments(string url, string channelId) =>
+    public static IReadOnlyList<string> BuildArguments(string url, string channelId, string streamId) =>
     [
-        "-hide_banner", "-nostats", "-loglevel", "warning",
+        // "info" for the line that says at what timestamp the BBC's stream starts; "level" to tell it from the errors
+        "-hide_banner", "-nostats", "-loglevel", "level+info",
         "-user_agent", BbcClient.UserAgent,
         "-i", url,
         "-map", "0:v:0", "-map", "0:a:0?",
         "-c", "copy",
         "-metadata", $"comment=/BbcLiveTv/live/{channelId}.ts",
+        "-metadata", $"service_name={streamId}",
         "-f", "mpegts", "-mpegts_flags", "+resend_headers",
         "pipe:1",
     ];
@@ -64,10 +70,13 @@ public sealed class StreamRepackager
     /// <param name="output">Where the MPEG-TS stream goes.</param>
     /// <param name="channelId">The channel's id.</param>
     /// <param name="label">The channel's name, for the log.</param>
+    /// <param name="captions">Makes the follower of the channel's captions.</param>
     /// <param name="cancellationToken">Cancelled when the viewer stops watching.</param>
     /// <returns>ffmpeg's last error lines, or an empty string.</returns>
-    public async Task<string> RunAsync(string url, Stream output, string channelId, string label, CancellationToken cancellationToken)
+    public async Task<string> RunAsync(string url, Stream output, string channelId, string label, Func<LiveSubtitles, CaptionFollower> captions, CancellationToken cancellationToken)
     {
+        using var live = new LiveSubtitles("BBC");
+        var follower = captions(live);
         var psi = new ProcessStartInfo
         {
             FileName = _encoder.EncoderPath,
@@ -77,7 +86,7 @@ public sealed class StreamRepackager
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        foreach (var arg in BuildArguments(url, channelId))
+        foreach (var arg in BuildArguments(url, channelId, live.Id))
         {
             psi.ArgumentList.Add(arg);
         }
@@ -98,9 +107,19 @@ public sealed class StreamRepackager
                 }
 
                 _logger.LogDebug("BBC TV: {Channel} ffmpeg: {Line}", label, line);
+                if (line.Contains("[info]", StringComparison.Ordinal))
+                {
+                    if (StartRegex().Match(line) is { Success: true } start)
+                    {
+                        follower.Started(double.Parse(start.Groups[1].Value, CultureInfo.InvariantCulture));
+                    }
+
+                    continue;
+                }
+
                 lock (errors)
                 {
-                    errors.Enqueue(line);
+                    errors.Enqueue(LevelRegex().Replace(line, string.Empty));
                     if (errors.Count > 5)
                     {
                         errors.Dequeue();
@@ -111,6 +130,26 @@ public sealed class StreamRepackager
 
         var stderr = Task.Run(ReadErrorsAsync, CancellationToken.None);
 
+        async Task FollowAsync(CancellationToken stop)
+        {
+            try
+            {
+                await follower.RunAsync(stop).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // The stream ended
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "BBC TV: following the subtitles of {Channel} failed", label);
+            }
+        }
+
+        using var following = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var subtitles = Task.Run(() => FollowAsync(following.Token), CancellationToken.None);
+        var tracker = new TsPtsTracker();
+
         try
         {
             var buffer = new byte[188 * 512];
@@ -118,6 +157,12 @@ public sealed class StreamRepackager
             int read;
             while ((read = await stdout.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
             {
+                tracker.Feed(buffer.AsSpan(0, read));
+                if (tracker is { FirstSeconds: { } first, LastSeconds: { } last })
+                {
+                    follower.Sent(first, last);
+                }
+
                 await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
                 await output.FlushAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -142,6 +187,8 @@ public sealed class StreamRepackager
             await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
         }
 
+        await following.CancelAsync().ConfigureAwait(false);
+        await subtitles.ConfigureAwait(false);
         await stderr.ConfigureAwait(false);
         _logger.LogInformation("BBC TV: stopped repackaging {Channel}", label);
         lock (errors)
@@ -149,4 +196,11 @@ public sealed class StreamRepackager
             return cancellationToken.IsCancellationRequested ? string.Empty : string.Join(" / ", errors);
         }
     }
+
+    // "[in#0 @ 0x55] [error] " says nothing to a reader
+    [GeneratedRegex(@"\[(?:warning|error|fatal|panic)\] ")]
+    private static partial Regex LevelRegex();
+
+    [GeneratedRegex(@"Duration: .*start: (-?\d+\.\d+)")]
+    private static partial Regex StartRegex();
 }
