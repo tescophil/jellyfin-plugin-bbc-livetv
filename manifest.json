@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.49.1.0",
+        "changelog": "Channels that list subtitles, but where nobody spoke when they were checked, get a dashed CC badge in the Now and Next plugin (1.37 or later). It turns solid as soon as words are seen, by Refresh Channels or while someone watches with subtitles on. The check also tries the BBC's other servers when the first doesn't answer.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.49.1.0_jellyfin-12.zip",
+        "checksum": "12a4f1a3f336bfa340efb8a060b045d4",
+        "timestamp": "2026-12-25T13:56:39Z"
+      },
+      {
+        "version": "1.49.0.0",
+        "changelog": "Channels that list subtitles, but where nobody spoke when they were checked, get a dashed CC badge in the Now and Next plugin (1.37 or later). It turns solid as soon as words are seen, by Refresh Channels or while someone watches with subtitles on. The check also tries the BBC's other servers when the first doesn't answer.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.49.0.0_jellyfin-10.11.zip",
+        "checksum": "e2b7510eae1335d51d4eef50c699f082",
+        "timestamp": "2026-12-25T13:56:39Z"
+      },
+      {
         "version": "1.48.1.0",
         "changelog": "Subtitles for the BBC's live channels, with the speakers' colours, through the Now and Next plugin (1.36 or later): press the yellow button. Refresh Channels now reads the subtitles themselves, so channels where words were seen get a solid CC badge. Subtitles are only fetched while someone has them on.",
         "targetAbi": "12.0.0.0",

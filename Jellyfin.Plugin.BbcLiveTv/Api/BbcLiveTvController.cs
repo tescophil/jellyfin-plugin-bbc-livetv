@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Configuration;
 using Jellyfin.Plugin.BbcLiveTv.Status;
+using Jellyfin.Plugin.Shared.Subtitles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -27,6 +28,7 @@ public class BbcLiveTvController : ControllerBase
     private readonly GuideStore _guide;
     private readonly StreamStats _stats;
     private readonly StreamRepackager _repackager;
+    private readonly SubtitleStore _subtitles;
     private readonly DuplicateCheck _duplicates;
     private readonly ILogger<BbcLiveTvController> _logger;
 
@@ -36,16 +38,18 @@ public class BbcLiveTvController : ControllerBase
     /// <param name="bbc">The BBC client.</param>
     /// <param name="stats">The stream stats.</param>
     /// <param name="repackager">The stream repackager.</param>
+    /// <param name="subtitles">Which channels have subtitles.</param>
     /// <param name="duplicates">The duplicate check.</param>
     /// <param name="guide">The saved guide.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{BbcLiveTvController}"/> interface.</param>
-    public BbcLiveTvController(BbcClient bbc, StreamStats stats, StreamRepackager repackager, DuplicateCheck duplicates, GuideStore guide, ILogger<BbcLiveTvController> logger)
+    public BbcLiveTvController(BbcClient bbc, StreamStats stats, StreamRepackager repackager, SubtitleStore subtitles, DuplicateCheck duplicates, GuideStore guide, ILogger<BbcLiveTvController> logger)
     {
         _guide = guide;
         _duplicates = duplicates;
         _bbc = bbc;
         _stats = stats;
         _repackager = repackager;
+        _subtitles = subtitles;
         _logger = logger;
     }
 
@@ -211,7 +215,7 @@ public class BbcLiveTvController : ControllerBase
         Response.ContentType = "video/mp2t";
         Response.Headers.CacheControl = "no-store";
         await Response.StartAsync(cancellationToken).ConfigureAwait(false);
-        var errors = await _repackager.RunAsync(url, Response.Body, channel.Id, channel.Name, live => _bbc.FollowCaptions(channel, url, live), HttpContext.RequestAborted).ConfigureAwait(false);
+        var errors = await _repackager.RunAsync(url, Response.Body, channel.Id, channel.Name, live => _bbc.FollowCaptions(channel, url, live), () => _subtitles.Saw(channel.Id, SubtitleTrack.Ttml, "DASH", DateTime.UtcNow), HttpContext.RequestAborted).ConfigureAwait(false);
         if (errors.Length > 0)
         {
             Activity.Add(ActivityKind.Warning, "The stream stopped: " + errors, channel.Name);
