@@ -5,7 +5,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Status;
+using Jellyfin.Plugin.Shared.Guide;
+using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Tasks;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.BbcLiveTv.ScheduledTasks;
 
@@ -26,6 +29,8 @@ public class RefreshTask : IScheduledTask
     private readonly DuplicateCheck _duplicates;
     private readonly GuideStore _guide;
     private readonly SubtitleCheck _subtitles;
+    private readonly ILibraryManager _library;
+    private readonly ILogger<RefreshTask> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RefreshTask"/> class.
@@ -34,9 +39,19 @@ public class RefreshTask : IScheduledTask
     /// <param name="duplicates">The duplicate check.</param>
     /// <param name="guide">The saved guide.</param>
     /// <param name="subtitles">The subtitle check.</param>
-    public RefreshTask(LiveTvRegistration registration, DuplicateCheck duplicates, GuideStore guide, SubtitleCheck subtitles)
+    /// <param name="library">Instance of the <see cref="ILibraryManager"/> interface.</param>
+    /// <param name="logger">Instance of the <see cref="ILogger{RefreshTask}"/> interface.</param>
+    public RefreshTask(
+        LiveTvRegistration registration,
+        DuplicateCheck duplicates,
+        GuideStore guide,
+        SubtitleCheck subtitles,
+        ILibraryManager library,
+        ILogger<RefreshTask> logger)
     {
         _subtitles = subtitles;
+        _library = library;
+        _logger = logger;
         _guide = guide;
         _registration = registration;
         _duplicates = duplicates;
@@ -88,6 +103,10 @@ public class RefreshTask : IScheduledTask
         _registration.RefreshPhase = "Downloading the TV guide";
         await _guide.UpdateAsync(config, new Scaled(progress, 50, 0.45), cancellationToken).ConfigureAwait(false);
         progress.Report(95);
+
+        // Before Jellyfin's guide refresh, which would delete them one at a time
+        _registration.RefreshPhase = "Clearing ended programmes";
+        await EndedProgrammes.ClearAsync(_library, _logger, m => Activity.Add(ActivityKind.Refresh, m), cancellationToken).ConfigureAwait(false);
 
         if (!config.RefreshJellyfinGuide)
         {
