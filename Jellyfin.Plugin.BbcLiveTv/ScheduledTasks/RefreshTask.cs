@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Status;
 using Jellyfin.Plugin.Shared.Guide;
+using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Tasks;
 using Microsoft.Extensions.Logging;
@@ -30,6 +31,7 @@ public class RefreshTask : IScheduledTask
     private readonly GuideStore _guide;
     private readonly SubtitleCheck _subtitles;
     private readonly ILibraryManager _library;
+    private readonly IConfigurationManager _config;
     private readonly ILogger<RefreshTask> _logger;
 
     /// <summary>
@@ -40,6 +42,7 @@ public class RefreshTask : IScheduledTask
     /// <param name="guide">The saved guide.</param>
     /// <param name="subtitles">The subtitle check.</param>
     /// <param name="library">Instance of the <see cref="ILibraryManager"/> interface.</param>
+    /// <param name="config">Instance of the <see cref="IConfigurationManager"/> interface.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{RefreshTask}"/> interface.</param>
     public RefreshTask(
         LiveTvRegistration registration,
@@ -47,10 +50,12 @@ public class RefreshTask : IScheduledTask
         GuideStore guide,
         SubtitleCheck subtitles,
         ILibraryManager library,
+        IConfigurationManager config,
         ILogger<RefreshTask> logger)
     {
         _subtitles = subtitles;
         _library = library;
+        _config = config;
         _logger = logger;
         _guide = guide;
         _registration = registration;
@@ -106,7 +111,7 @@ public class RefreshTask : IScheduledTask
 
         // Before Jellyfin's guide refresh, which would delete them one at a time
         _registration.RefreshPhase = "Clearing ended programmes";
-        await EndedProgrammes.ClearAsync(_library, _logger, m => Activity.Add(ActivityKind.Refresh, m), cancellationToken).ConfigureAwait(false);
+        await EndedProgrammes.ClearAsync(_library, _config, "/BbcLiveTv/playlist.m3u", _logger, m => Activity.Add(ActivityKind.Refresh, m), cancellationToken).ConfigureAwait(false);
 
         if (!config.RefreshJellyfinGuide)
         {
