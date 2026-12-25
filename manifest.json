@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.46.1.0",
+        "changelog": "Jellyfin's guide refresh is much shorter on servers with many channels (Jellyfin 12). Jellyfin deletes ended programmes one at a time at the end of its guide refresh, which can take over an hour on a Raspberry Pi. The daily channel refresh now clears them out in bulk first. Only programmes that ended more than an hour ago are cleared, from every tuner, and recordings are not touched. The log says how many were cleared.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.46.1.0_jellyfin-12.zip",
+        "checksum": "c9aead6c92be4f8da32d9382dc845873",
+        "timestamp": "2026-12-25T07:33:20Z"
+      },
+      {
+        "version": "1.46.0.0",
+        "changelog": "Jellyfin's guide refresh is much shorter on servers with many channels (Jellyfin 12). Jellyfin deletes ended programmes one at a time at the end of its guide refresh, which can take over an hour on a Raspberry Pi. The daily channel refresh now clears them out in bulk first. Only programmes that ended more than an hour ago are cleared, from every tuner, and recordings are not touched. The log says how many were cleared.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.46.0.0_jellyfin-10.11.zip",
+        "checksum": "b2287d6c729e37e0311291a90a73414d",
+        "timestamp": "2026-12-25T07:33:20Z"
+      },
+      {
         "version": "1.45.1.0",
         "changelog": "The CC badge now finds the BBC's subtitles. The BBC sends them as a separate captions stream, which the check did not look at before. The log notes how that stream is laid out. Jellyfin cannot show these subtitles on live channels yet.",
         "targetAbi": "12.0.0.0",
