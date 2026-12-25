@@ -37,36 +37,26 @@ public class SubtitleScanTests
         Assert.Equal(3, notes.Count);
     }
 
-    // The shape of what the BBC offered on 24 December 2026, by the log: captions as DASH streams of their own
-    private const string Offer = """{"media":[{"kind":"video","connection":[{"transferFormat":"dash","protocol":"https","priority":"1","href":"https://cdn/live.mpd"},{"transferFormat":"hls","protocol":"https","priority":"1","href":"https://cdn/live.m3u8"}]},{"kind":"captions","type":"TYPE","connection":[{"transferFormat":"dash","protocol":"https","priority":"2","href":"https://cdn/gone.mpd"},{"transferFormat":"dash","protocol":"https","priority":"5","href":"https://cdn/captions.mpd"}]}]}""";
+    // The shape of what the BBC offers: captions as numbered pieces of their own
+    private const string Offer = """{"media":[{"kind":"captions","type":"TYPE","connection":[{"transferFormat":"dash","protocol":"http","priority":"10","href":"http://cdn/t=3840/s=caption1/$Number$.m4s"},{"transferFormat":"dash","protocol":"https","priority":"10","href":"https://cdn/t=3840/s=caption1/$Number$.m4s"}]},{"kind":"video","connection":[{"transferFormat":"dash","protocol":"https","priority":"1","href":"https://cdn/live.mpd"},{"transferFormat":"hls","protocol":"https","priority":"1","href":"https://cdn/live.m3u8"}]}]}""";
 
-    [Fact]
-    public async Task FindsSubtitlesInACaptionsStreamOfTheirOwn()
-    {
-        var web = new Web
-        {
-            Offer = Offer,
-            Captions = """<MPD type="dynamic"><Period><AdaptationSet lang="en-GB" mimeType="application/mp4"><SegmentTemplate media="$Number$.m4s" timescale="1000" duration="3840"/><Representation id="c" codecs="stpp.ttml.im1t"/></AdaptationSet></Period></MPD>""",
-        };
-        var (scan, notes) = await new BbcClient(web, NullLogger<BbcClient>.Instance).ScanSubtitlesAsync(BbcChannel.All[0], CancellationToken.None);
-        var track = Assert.Single(scan.Tracks);
-        Assert.Equal(("TTML", "en-GB", "DASH"), (track.Format, track.Language, track.Source));
-        Assert.DoesNotContain("https://cdn/live.mpd", web.Asked); // the picture's manifest says nothing about them
-        Assert.Equal(
-            "Captions manifest (iptv-all) has: application/mp4 stpp; MPD: type=dynamic; SegmentTemplate: media=$Number$.m4s timescale=1000 duration=3840; Representation: id=c codecs=stpp.ttml.im1t",
-            notes[^1]);
-    }
+    private const string Quiet = """<?xml version='1.0' encoding='UTF-8'?><tt xmlns="http://www.w3.org/ns/ttml"><body><div><p xml:id="s1"/></div></body></tt>""";
 
     [Theory]
-    [InlineData("application/ttml+xml", null, "TTML")]
-    [InlineData("application/ttaf+xml", "<MPD><Period/></MPD>", "TTML")]
-    [InlineData("", "not a manifest", "Captions")]
-    public async Task TakesTheBbcsWordForItWhenTheManifestDoesNotHelp(string type, string? manifest, string format)
+    [InlineData("application/ttml+xml;codecs=etd2|im1t", "talk", "TTML", true, "words seen")]
+    [InlineData("application/ttml+xml", "quiet", "TTML", false, "no words just then")]
+    [InlineData("", "gone", "Captions", false, "no piece could be read")]
+    public async Task LooksForWordsInTheCaptionsPieces(string type, string pieces, string format, bool seen, string note)
     {
-        var web = new Web { Offer = Offer.Replace("TYPE", type, StringComparison.Ordinal), Captions = manifest };
-        var (scan, _) = await new BbcClient(web, NullLogger<BbcClient>.Instance).ScanSubtitlesAsync(BbcChannel.All[0], CancellationToken.None);
-        Assert.True(scan.Looked);
-        Assert.Equal((format, "DASH"), (Assert.Single(scan.Tracks).Format, scan.Tracks[0].Source));
+        var web = new Web { Offer = Offer.Replace("TYPE", type, StringComparison.Ordinal), Captions = pieces switch { "talk" => CaptionTests.Piece, "quiet" => Quiet, _ => null } };
+        var (scan, notes) = await new BbcClient(web, NullLogger<BbcClient>.Instance).ScanSubtitlesAsync(BbcChannel.All[0], CancellationToken.None);
+        var track = Assert.Single(scan.Tracks);
+        Assert.Equal((true, format, "DASH", seen), (scan.Looked, track.Format, track.Source, track.Seen));
+        Assert.Equal(seen ? "Is that so? It is." : null, scan.Words);
+        Assert.Equal($"Captions (iptv-all, {type}): {note}", notes[^1]);
+        Assert.DoesNotContain("https://cdn/live.mpd", web.Asked);
+        var number = long.Parse(web.Asked.First(a => a.StartsWith("https://cdn/t=3840/", StringComparison.Ordinal)).Split('/', '.')[^2], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange((DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 3.84) - number, 6, 11);
     }
 
     [Theory]
@@ -94,7 +84,7 @@ public class SubtitleScanTests
             var body = url switch
             {
                 _ when Offer is not null && url.Contains("/iptv-all/", StringComparison.Ordinal) => Offer,
-                "https://cdn/captions.mpd" => Captions,
+                _ when url.Contains("/s=caption1/", StringComparison.Ordinal) => Captions,
                 _ when url.Contains("/iptv-all/", StringComparison.Ordinal) => """{"media":[{"kind":"video","connection":[{"transferFormat":"hls","protocol":"https","priority":"1","href":"https://cdn/live.m3u8"}]}]}""",
                 _ when url.Contains("/pc/", StringComparison.Ordinal) => """{"media":[{"kind":"video","connection":[{"transferFormat":"dash","protocol":"http","priority":"1","href":"http://cdn/plain.mpd"},{"transferFormat":"dash","protocol":"https","priority":"2","href":"https://cdn/live.mpd"}]}]}""",
                 "https://cdn/live.m3u8" => "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv.m3u8\n",

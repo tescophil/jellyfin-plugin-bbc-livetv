@@ -4,12 +4,14 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
+using Jellyfin.Plugin.Shared.Streaming;
 using Jellyfin.Plugin.Shared.Subtitles;
 using Microsoft.Extensions.Logging;
 
@@ -151,19 +153,14 @@ public sealed partial class BbcClient
             notes.Add($"BBC offers for {set}: " + DescribeOffer(json));
             if (CaptionsType(json) is { } type)
             {
-                foreach (var manifest in DashManifests(json, true).Take(3))
+                var (words, note) = await LookForWordsAsync(client, DashManifests(json, true), cancellationToken).ConfigureAwait(false);
+                notes.Add($"Captions ({set}, {type}): {note}");
+                if (words is not null)
                 {
-                    if (await TryGetTextAsync(client, manifest, cancellationToken).ConfigureAwait(false) is { } text)
-                    {
-                        scan.AddDash(text);
-                        notes.Add($"Captions manifest ({set}) has: {DescribeDash(text)}; {DescribeSegments(text)}");
-                        break;
-                    }
+                    scan.AddWords(SubtitleTrack.Ttml, "DASH", words);
                 }
-
-                if (!scan.Tracks.Any(t => t.Source == "DASH"))
+                else
                 {
-                    // The BBC lists them, whatever became of the manifest
                     var ttml = type.Contains("tt", StringComparison.OrdinalIgnoreCase) && !type.Contains("vtt", StringComparison.OrdinalIgnoreCase);
                     scan.AddListed(ttml ? SubtitleTrack.Ttml : "Captions", "DASH", $"captions {type}".TrimEnd());
                 }
@@ -203,24 +200,52 @@ public sealed partial class BbcClient
     }
 
     /// <summary>
-    /// Says how the pieces of a DASH manifest's first track are addressed, which showing the subtitles will need.
+    /// Makes the follower of a channel's captions, for a stream that is being sent.
     /// </summary>
-    /// <param name="manifest">The manifest.</param>
-    /// <returns>The description.</returns>
-    public static string DescribeSegments(string manifest)
+    /// <param name="channel">The channel.</param>
+    /// <param name="playlist">The picture's HLS playlist.</param>
+    /// <param name="live">Where the subtitles go.</param>
+    /// <returns>The follower.</returns>
+    public CaptionFollower FollowCaptions(BbcChannel channel, string playlist, LiveSubtitles live)
+        => new(
+            CreateClient(),
+            async cancellationToken =>
+            {
+                using var client = CreateClient();
+                return DashManifests(await client.GetStringAsync(new Uri($"{MediaSelector}/{channel.Vpid}/format/json"), cancellationToken).ConfigureAwait(false), true);
+            },
+            playlist,
+            live,
+            channel.Name);
+
+    /// <summary>
+    /// Looks for words in a few pieces of a captions stream, from the last few minutes.
+    /// </summary>
+    private async Task<(string? Words, string Note)> LookForWordsAsync(HttpClient client, IReadOnlyList<string> addresses, CancellationToken cancellationToken)
     {
-        try
+        if (addresses.FirstOrDefault(a => a.Contains("$Number$", StringComparison.Ordinal)) is not { } address)
         {
-            var root = XDocument.Parse(manifest).Root!;
-            var parts = new[] { root }.Concat(root.Descendants().Where(e => e.Name.LocalName is "SegmentTemplate" or "Representation" or "S").DistinctBy(e => e.Name.LocalName))
-                .Select(e => e.Name.LocalName + ": " + string.Join(' ', e.Attributes().Where(a => !a.IsNamespaceDeclaration && a.Name.LocalName != "schemaLocation").Select(a => $"{a.Name.LocalName}={a.Value}")));
-            var text = string.Join("; ", parts);
-            return text.Length > 700 ? text[..700] + "..." : text;
+            return (null, "no pieces listed");
         }
-        catch (XmlException)
+
+        var newest = (long)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 / CaptionFollower.PieceLength(address)) - 8;
+        var read = 0;
+        foreach (var back in new[] { 0, 5, 12, 25, 50, 90 })
         {
-            return "no pieces";
+            var data = await TryGetBytesAsync(client, address.Replace("$Number$", (newest - back).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal), cancellationToken).ConfigureAwait(false);
+            if (data is null || CaptionPiece.Parse(data) is not { } captions)
+            {
+                continue;
+            }
+
+            read++;
+            if (captions.Count > 0)
+            {
+                return (captions[0].Text.Replace('\n', ' '), "words seen");
+            }
         }
+
+        return (null, read == 0 ? "no piece could be read" : "no words just then");
     }
 
     /// <summary>
@@ -301,11 +326,14 @@ public sealed partial class BbcClient
     }
 
     private async Task<string?> TryGetTextAsync(HttpClient client, string url, CancellationToken cancellationToken)
+        => await TryGetBytesAsync(client, url, cancellationToken).ConfigureAwait(false) is { } data ? Encoding.UTF8.GetString(data).TrimStart('\uFEFF') : null;
+
+    private async Task<byte[]?> TryGetBytesAsync(HttpClient client, string url, CancellationToken cancellationToken)
     {
         try
         {
             using var response = await client.GetAsync(new Uri(url), cancellationToken).ConfigureAwait(false);
-            return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false) : null;
+            return response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false) : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
