@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.47.1.0",
+        "changelog": "Clearing out ended programmes now only covers this plugin's own channels (Jellyfin 12). The last version cleared ended programmes from every tuner's part of the guide. Now only the BBC's are cleared, and other tuners' programmes are left alone.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.47.1.0_jellyfin-12.zip",
+        "checksum": "b4829e2d069dfffd06050f93324dbe27",
+        "timestamp": "2026-12-25T07:44:46Z"
+      },
+      {
+        "version": "1.47.0.0",
+        "changelog": "Clearing out ended programmes now only covers this plugin's own channels (Jellyfin 12). The last version cleared ended programmes from every tuner's part of the guide. Now only the BBC's are cleared, and other tuners' programmes are left alone.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.47.0.0_jellyfin-10.11.zip",
+        "checksum": "24ebdeac5d11347bf6c2f949051d0a84",
+        "timestamp": "2026-12-25T07:44:46Z"
+      },
+      {
         "version": "1.46.1.0",
         "changelog": "Jellyfin's guide refresh is much shorter on servers with many channels (Jellyfin 12). Jellyfin deletes ended programmes one at a time at the end of its guide refresh, which can take over an hour on a Raspberry Pi. The daily channel refresh now clears them out in bulk first. Only programmes that ended more than an hour ago are cleared, from every tuner, and recordings are not touched. The log says how many were cleared.",
         "targetAbi": "12.0.0.0",
