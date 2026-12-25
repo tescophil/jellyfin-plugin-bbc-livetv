@@ -223,11 +223,24 @@ public sealed partial class BbcClient
     /// </summary>
     private async Task<(string? Words, string Note)> LookForWordsAsync(HttpClient client, IReadOnlyList<string> addresses, CancellationToken cancellationToken)
     {
-        if (addresses.FirstOrDefault(a => a.Contains("$Number$", StringComparison.Ordinal)) is not { } address)
+        var listed = addresses.Where(a => a.Contains("$Number$", StringComparison.Ordinal)).ToList();
+        var result = ((string?)null, "no pieces listed");
+        foreach (var address in listed)
         {
-            return (null, "no pieces listed");
+            // The same pieces come from several servers, and one of them may not answer
+            var (words, note, read) = await LookForWordsAsync(client, address, cancellationToken).ConfigureAwait(false);
+            result = (words, read ? note : $"{note} from {string.Join(", ", listed.Select(a => new Uri(a).Host).Distinct())}");
+            if (read)
+            {
+                break;
+            }
         }
 
+        return result;
+    }
+
+    private async Task<(string? Words, string Note, bool Read)> LookForWordsAsync(HttpClient client, string address, CancellationToken cancellationToken)
+    {
         var newest = (long)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 / CaptionFollower.PieceLength(address)) - 8;
         var read = 0;
         foreach (var back in new[] { 0, 5, 12, 25, 50, 90 })
@@ -241,11 +254,11 @@ public sealed partial class BbcClient
             read++;
             if (captions.Count > 0)
             {
-                return (captions[0].Text.Replace('\n', ' '), "words seen");
+                return (captions[0].Text.Replace('\n', ' '), "words seen", true);
             }
         }
 
-        return (null, read == 0 ? "no piece could be read" : "no words just then");
+        return (null, read == 0 ? "no piece could be read" : "no words just then", read > 0);
     }
 
     /// <summary>

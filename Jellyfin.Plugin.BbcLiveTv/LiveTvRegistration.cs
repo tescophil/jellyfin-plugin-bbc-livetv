@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -125,7 +126,10 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             plugin.ConfigurationChanged += OnConfigurationChanged;
 
             // For the CC badge in Now and Next
-            LiveSubtitles.ShareChannels("BbcLiveTv", server => !plugin.Configuration.RepackageStreams ? [] : _subtitles.Showable().Select(id => Feeds.StreamUrl(server + "/BbcLiveTv", id, plugin.Configuration.RepackageStreams, plugin.Configuration.ApiKey)).ToArray());
+            string[] Addresses(string server, IReadOnlySet<string> ids) => !plugin.Configuration.RepackageStreams
+                ? []
+                : ids.Select(id => Feeds.StreamUrl(server + "/BbcLiveTv", id, true, plugin.Configuration.ApiKey)).ToArray();
+            LiveSubtitles.ShareChannels("BbcLiveTv", server => Addresses(server, _subtitles.Showable()), server => Addresses(server, _subtitles.Listed()));
         }
 
         _taskManager.TaskExecuting += OnTaskExecuting;

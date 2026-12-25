@@ -71,11 +71,12 @@ public sealed partial class StreamRepackager
     /// <param name="channelId">The channel's id.</param>
     /// <param name="label">The channel's name, for the log.</param>
     /// <param name="captions">Makes the follower of the channel's captions.</param>
+    /// <param name="wordsSeen">Told once, when the first subtitle arrives.</param>
     /// <param name="cancellationToken">Cancelled when the viewer stops watching.</param>
     /// <returns>ffmpeg's last error lines, or an empty string.</returns>
-    public async Task<string> RunAsync(string url, Stream output, string channelId, string label, Func<LiveSubtitles, CaptionFollower> captions, CancellationToken cancellationToken)
+    public async Task<string> RunAsync(string url, Stream output, string channelId, string label, Func<LiveSubtitles, CaptionFollower> captions, Action wordsSeen, CancellationToken cancellationToken)
     {
-        using var live = new LiveSubtitles("BBC");
+        using var live = new LiveSubtitles("BBC", wordsSeen);
         var follower = captions(live);
         var psi = new ProcessStartInfo
         {
