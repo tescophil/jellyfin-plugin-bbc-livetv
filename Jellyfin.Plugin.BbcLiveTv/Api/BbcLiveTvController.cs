@@ -109,7 +109,8 @@ public class BbcLiveTvController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a channel's HLS playlist, pointing at the BBC's own stream.
+    /// Gets a channel's stream at its old address, from before 1.18. It is repackaged like any other; only when Jellyfin's
+    /// ffmpeg isn't found is it the BBC's own HLS playlist.
     /// </summary>
     /// <param name="channelId">The channel's id.</param>
     /// <param name="key">The plugin's key.</param>
@@ -129,7 +130,7 @@ public class BbcLiveTvController : ControllerBase
             return NotFound();
         }
 
-        if (config.RepackageStreams && _repackager.Available)
+        if (_repackager.Available)
         {
             return await RepackageAsync(channel, config.MaxBitrate, cancellationToken).ConfigureAwait(false);
         }
