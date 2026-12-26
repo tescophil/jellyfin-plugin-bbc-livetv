@@ -67,12 +67,6 @@ public class PluginConfiguration : BasePluginConfiguration
     public int MaxBitrate { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether streams reach Jellyfin as one continuous MPEG-TS stream, repackaged
-    /// from the BBC's HLS by Jellyfin's ffmpeg (copied, not re-encoded), rather than as the BBC's HLS playlist.
-    /// </summary>
-    public bool RepackageStreams { get; set; } = true;
-
-    /// <summary>
     /// Gets or sets how many hours ahead the guide covers. 0 follows Jellyfin's own "Guide data days" setting.
     /// </summary>
     public int GuideHours { get; set; } = 28;

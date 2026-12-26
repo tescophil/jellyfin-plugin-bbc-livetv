@@ -439,9 +439,9 @@ public class StatusController : ControllerBase
             var streamBase = tuner.Url[..end];
             foreach (var channel in BbcChannel.All)
             {
-                foreach (var repackage in new[] { false, true })
+                // Jellyfin may still have a channel by its old .m3u8 address until its next guide refresh
+                foreach (var streamUrl in new[] { $"{streamBase}/stream/{channel.Id}.m3u8?key={config.ApiKey}", Feeds.StreamUrl(streamBase, channel.Id, config.ApiKey) })
                 {
-                    var streamUrl = Feeds.StreamUrl(streamBase, channel.Id, repackage, config.ApiKey);
                     ids[prefix + streamUrl.GetMD5().ToString("N", CultureInfo.InvariantCulture)] = channel;
                 }
             }

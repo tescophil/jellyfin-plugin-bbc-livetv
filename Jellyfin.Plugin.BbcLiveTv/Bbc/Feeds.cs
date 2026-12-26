@@ -138,7 +138,7 @@ public static partial class Feeds
             }
 
             builder.Append(CultureInfo.InvariantCulture, $" group-title=\"BBC\",{channel.Name}\n");
-            builder.Append(CultureInfo.InvariantCulture, $"{StreamUrl(baseUrl, channel.Id, config.RepackageStreams, config.ApiKey)}\n");
+            builder.Append(CultureInfo.InvariantCulture, $"{StreamUrl(baseUrl, channel.Id, config.ApiKey)}\n");
         }
 
         return builder.ToString();
@@ -146,16 +146,15 @@ public static partial class Feeds
 
     /// <summary>
     /// Gets a channel's address in the M3U playlist. A repackaged stream ends in .ts, so Jellyfin treats it as a
-    /// plain video stream that players can play directly, as it does the Pluto TV plugin's; the BBC's HLS playlist
-    /// ends in .m3u8, which Jellyfin always remuxes to its own HLS.
+    /// plain video stream that players can play directly, as it does the Pluto TV plugin's. The BBC's own HLS playlist
+    /// ends in .m3u8, which Jellyfin would always remux to its own HLS.
     /// </summary>
     /// <param name="baseUrl">The plugin's base URL.</param>
     /// <param name="channelId">The channel's id.</param>
-    /// <param name="repackage">Whether streams are repackaged.</param>
     /// <param name="key">The plugin's key.</param>
     /// <returns>The address.</returns>
-    public static string StreamUrl(string baseUrl, string channelId, bool repackage, string key)
-        => repackage ? $"{baseUrl}/live/{channelId}.ts?key={key}" : $"{baseUrl}/stream/{channelId}.m3u8?key={key}";
+    public static string StreamUrl(string baseUrl, string channelId, string key)
+        => $"{baseUrl}/live/{channelId}.ts?key={key}";
 
     /// <summary>
     /// Builds the XMLTV guide from the saved guide (fetched during the channel refresh).

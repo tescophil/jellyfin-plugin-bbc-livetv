@@ -111,9 +111,20 @@ public class BbcClientTests
         Assert.Contains("tvg-chno=\"101\"", Feeds.BuildM3u(new Configuration.PluginConfiguration { ApiKey = "k", ShowChannelNumbers = true }, "http://x"), StringComparison.Ordinal);
         Assert.DoesNotContain("tvg-chno", m3u, StringComparison.Ordinal);
         Assert.Contains("\nhttp://localhost:8096/BbcLiveTv/live/bbc-one.ts?key=k\n", m3u, StringComparison.Ordinal);
-        Assert.Contains("\nhttp://localhost:8096/BbcLiveTv/stream/bbc-one.m3u8?key=k\n", Feeds.BuildM3u(new Configuration.PluginConfiguration { ApiKey = "k", RepackageStreams = false }, "http://localhost:8096/BbcLiveTv"), StringComparison.Ordinal);
         Assert.DoesNotContain("tvg-id=\"bbc-two\"", m3u, StringComparison.Ordinal);
         Assert.Contains("bbc-one-wales", m3u, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AlwaysRepackagesEvenWhenOldSettingsHaveItOff()
+    {
+        const string Saved = "<PluginConfiguration><ApiKey>k</ApiKey><RepackageStreams>false</RepackageStreams><GuideHours>12</GuideHours></PluginConfiguration>";
+        using var reader = new System.IO.StringReader(Saved);
+        var config = (Configuration.PluginConfiguration)new System.Xml.Serialization.XmlSerializer(typeof(Configuration.PluginConfiguration)).Deserialize(reader)!;
+        Assert.Equal(("k", 12), (config.ApiKey, config.GuideHours));
+        var m3u = Feeds.BuildM3u(config, "http://localhost:8096/BbcLiveTv");
+        Assert.Contains("/live/bbc-one.ts?key=k", m3u, StringComparison.Ordinal);
+        Assert.DoesNotContain(".m3u8", m3u, StringComparison.Ordinal);
     }
 
     [Fact]

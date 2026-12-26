@@ -126,9 +126,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             plugin.ConfigurationChanged += OnConfigurationChanged;
 
             // For the CC badge in Now and Next
-            string[] Addresses(string server, IReadOnlySet<string> ids) => !plugin.Configuration.RepackageStreams
-                ? []
-                : ids.Select(id => Feeds.StreamUrl(server + "/BbcLiveTv", id, true, plugin.Configuration.ApiKey)).ToArray();
+            string[] Addresses(string server, IReadOnlySet<string> ids) => ids.Select(id => Feeds.StreamUrl(server + "/BbcLiveTv", id, plugin.Configuration.ApiKey)).ToArray();
             LiveSubtitles.ShareChannels("BbcLiveTv", server => Addresses(server, _subtitles.Showable()), server => Addresses(server, _subtitles.Listed()));
         }
 
@@ -245,7 +243,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                     FriendlyName = TunerName,
                     AllowHWTranscoding = true,
                     AllowFmp4TranscodingContainer = false,
-                    AllowStreamSharing = false,
+                    AllowStreamSharing = true,
                     TunerCount = 0,
                     ImportFavoritesOnly = false,
                 };
@@ -269,9 +267,9 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
             // The BBC's timestamps are clean, so keep it off, and keep "Read input at native frame rate" off too.
             // Repackaged streams are plain MPEG-TS, which Jellyfin can share between viewers and buffer, as it does
             // the Pluto TV plugin's (Jellyfin's default for a new tuner)
-            if (tuner.IgnoreDts || tuner.ReadAtNativeFramerate || (config.RepackageStreams && !tuner.AllowStreamSharing))
+            if (tuner.IgnoreDts || tuner.ReadAtNativeFramerate || !tuner.AllowStreamSharing)
             {
-                if (config.RepackageStreams && !tuner.AllowStreamSharing)
+                if (!tuner.AllowStreamSharing)
                 {
                     tuner.AllowStreamSharing = true;
                     Activity.Add(ActivityKind.Setup, $"Turned on \"Allow stream sharing\" on the tuner \"{TunerName}\"");
@@ -327,8 +325,7 @@ public sealed class LiveTvRegistration : IHostedService, IDisposable
                 Activity.Add(ActivityKind.Setup, $"Updated to version {version}");
 
                 // From 1.18 repackaged channels have .ts addresses, which Jellyfin only picks up on the next refresh
-                if (config.RepackageStreams
-                    && Version.TryParse(config.LastVersion, out var last)
+                if (Version.TryParse(config.LastVersion, out var last)
                     && last < new Version(1, 18)
                     && !(config.PendingChannelChanges ?? []).Contains(DirectStreamChange, StringComparer.Ordinal))
                 {
