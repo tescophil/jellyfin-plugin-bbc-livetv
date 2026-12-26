@@ -2,6 +2,7 @@ using System.IO;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
 using Jellyfin.Plugin.BbcLiveTv.Status;
 using Jellyfin.Plugin.Shared.LiveTvRetry;
+using Jellyfin.Plugin.Shared.Streaming;
 using Jellyfin.Plugin.Shared.Subtitles;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
@@ -30,6 +31,13 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<SubtitleCheck>();
         serviceCollection.AddSingleton<LiveTvRegistration>();
         serviceCollection.AddHostedService(provider => provider.GetRequiredService<LiveTvRegistration>());
+        serviceCollection.AddSingleton(new RecordingSubtitlesOptions
+        {
+            Enabled = () => Plugin.Instance?.Configuration.SaveRecordingSubtitles == true,
+            Folder = () => Plugin.Instance!.RecordingSubtitlesFolder,
+            Note = (message, channel, problem) => Activity.Add(problem ? ActivityKind.Warning : ActivityKind.Stream, message, channel),
+        });
+        serviceCollection.AddHostedService<RecordingSubtitles>();
 
         // Keeps a browser's retry of one of the plugin's channels from turning into a full re-encode
         var retry = new CopyOnRetryFilter("/BbcLiveTv/playlist.m3u", (message, channel) => Activity.Add(ActivityKind.Stream, message, channel));

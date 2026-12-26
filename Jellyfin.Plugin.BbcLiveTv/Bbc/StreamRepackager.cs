@@ -76,7 +76,7 @@ public sealed partial class StreamRepackager
     /// <returns>ffmpeg's last error lines, or an empty string.</returns>
     public async Task<string> RunAsync(string url, Stream output, string channelId, string label, Func<LiveSubtitles, CaptionFollower> captions, Action wordsSeen, CancellationToken cancellationToken)
     {
-        using var live = new LiveSubtitles("BBC", wordsSeen);
+        using var live = new LiveSubtitles("BBC", wordsSeen) { Language = "en" };
         var follower = captions(live);
         var psi = new ProcessStartInfo
         {

@@ -45,6 +45,11 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     /// </summary>
     public string LogoFolder => System.IO.Path.Combine(ApplicationPaths.DataPath, "bbclivetv", "logos");
 
+    /// <summary>
+    /// Gets the folder where subtitles are kept until the recording they belong to is finished.
+    /// </summary>
+    public string RecordingSubtitlesFolder => System.IO.Path.Combine(ApplicationPaths.DataPath, "bbclivetv", "recording-subtitles");
+
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages()
     {

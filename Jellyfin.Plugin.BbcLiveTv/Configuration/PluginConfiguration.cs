@@ -67,6 +67,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public int MaxBitrate { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the subtitles of channels that have them are saved as an .srt file next to each recording.
+    /// </summary>
+    public bool SaveRecordingSubtitles { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets how many hours ahead the guide covers. 0 follows Jellyfin's own "Guide data days" setting.
     /// </summary>
     public int GuideHours { get; set; } = 28;
