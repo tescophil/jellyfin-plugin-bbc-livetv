@@ -464,6 +464,11 @@
                     </div>
                 </fieldset>
                 <fieldset class="verticalSection">
+                    <legend>Recordings</legend>
+                    <label class="emby-checkbox-label"><input id="SaveRecordingSubtitles" type="checkbox" is="emby-checkbox" /><span>Save subtitles with recordings</span></label>
+                    <div class="fieldDescription">On channels that have subtitles (the CC badge), saves them as an .srt file next to each recording Jellyfin makes, with the same name. The file appears when the recording ends. Applies to recordings that start after you save.</div>
+                </fieldset>
+                <fieldset class="verticalSection">
                     <legend>Live TV setup</legend>
                     <div class="fieldDescription">
                         The plugin adds a tuner called <b>BBC TV (plugin)</b> and an XMLTV guide under <b>Dashboard &gt; Live TV</b> by itself, so the channels can be
@@ -1251,6 +1256,7 @@
                     el('EnableProgrammeImages').checked = !!c.EnableProgrammeImages;
                     el('RefreshJellyfinGuide').checked = c.RefreshJellyfinGuide !== false;
                     el('MaxBitrate').value = String(c.MaxBitrate || 0);
+                    el('SaveRecordingSubtitles').checked = c.SaveRecordingSubtitles !== false;
                     el('DuplicateCheck').checked = c.DuplicateCheck !== false;
                     el('DuplicateRequireWorking').checked = c.DuplicateRequireWorking !== false;
                     el('DuplicatePriority').value = c.DuplicatePriority || '';
@@ -1276,6 +1282,7 @@
                     c.EnableProgrammeImages = el('EnableProgrammeImages').checked;
                     c.RefreshJellyfinGuide = el('RefreshJellyfinGuide').checked;
                     c.MaxBitrate = parseInt(el('MaxBitrate').value, 10) || 0;
+                    c.SaveRecordingSubtitles = el('SaveRecordingSubtitles').checked;
                     return ApiClient.updatePluginConfiguration(pluginId, c);
                 }).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);
