@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.51.1.0",
+        "changelog": "Subtitles are now saved with your recordings. When Jellyfin records a BBC channel, an .srt file with the same name appears next to the recording when it ends, and Jellyfin shows it like any other subtitles. Any number of recordings can run at once, on different channels or the same one, whether or not someone is watching. It doesn't need the Now and Next plugin. To turn it off: Show advanced > Settings > Save subtitles with recordings.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.51.1.0_jellyfin-12.zip",
+        "checksum": "2fefded70cdf07bc249da1c6f8bc26b9",
+        "timestamp": "2026-12-26T17:14:22Z"
+      },
+      {
+        "version": "1.51.0.0",
+        "changelog": "Subtitles are now saved with your recordings. When Jellyfin records a BBC channel, an .srt file with the same name appears next to the recording when it ends, and Jellyfin shows it like any other subtitles. Any number of recordings can run at once, on different channels or the same one, whether or not someone is watching. It doesn't need the Now and Next plugin. To turn it off: Show advanced > Settings > Save subtitles with recordings.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.51.0.0_jellyfin-10.11.zip",
+        "checksum": "e15f5b997b3456f16b020a553bcb3a2c",
+        "timestamp": "2026-12-26T17:14:22Z"
+      },
+      {
         "version": "1.50.1.0",
         "changelog": "Streams are now always repackaged, as in the Pluto TV and Plex TV plugins, and the Repackage streams setting is gone. Turning it off only brought back pauses on LG TVs and stopped subtitles. If you had it on (the default), nothing changes. If you had it off, the channels get new addresses at the next guide refresh, and Jellyfin sees them as new (favourites and recording timers for them are lost).",
         "targetAbi": "12.0.0.0",
