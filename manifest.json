@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.50.1.0",
+        "changelog": "Streams are now always repackaged, as in the Pluto TV and Plex TV plugins, and the Repackage streams setting is gone. Turning it off only brought back pauses on LG TVs and stopped subtitles. If you had it on (the default), nothing changes. If you had it off, the channels get new addresses at the next guide refresh, and Jellyfin sees them as new (favourites and recording timers for them are lost).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.50.1.0_jellyfin-12.zip",
+        "checksum": "279da91bbf52ea4d0dc5c273cf5804c2",
+        "timestamp": "2026-12-26T15:02:38Z"
+      },
+      {
+        "version": "1.50.0.0",
+        "changelog": "Streams are now always repackaged, as in the Pluto TV and Plex TV plugins, and the Repackage streams setting is gone. Turning it off only brought back pauses on LG TVs and stopped subtitles. If you had it on (the default), nothing changes. If you had it off, the channels get new addresses at the next guide refresh, and Jellyfin sees them as new (favourites and recording timers for them are lost).",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.50.0.0_jellyfin-10.11.zip",
+        "checksum": "1b24edc9a08ddca05071f351aa13c02a",
+        "timestamp": "2026-12-26T15:02:38Z"
+      },
+      {
         "version": "1.49.1.0",
         "changelog": "Channels that list subtitles, but where nobody spoke when they were checked, get a dashed CC badge in the Now and Next plugin (1.37 or later). It turns solid as soon as words are seen, by Refresh Channels or while someone watches with subtitles on. The check also tries the BBC's other servers when the first doesn't answer.",
         "targetAbi": "12.0.0.0",
