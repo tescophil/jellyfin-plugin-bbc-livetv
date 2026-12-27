@@ -118,6 +118,12 @@ duled Tasks**. Stream quality applies to the next stream opened.
 3. Restart Jellyfin.
 4. The plugin adds its tuner and guide and refreshes the guide once, the first time only. The channels then appear in **Live TV**.
 
+**Want the other plugins too?** Use this address instead, in the same place. It lists BBC TV together with Pluto TV, Plex TV, Now and Next, Stream Monitor and WhisperSubs, so one repository covers them all ([jellyfin-plugins](https://github.com/tescophil/jellyfin-plugins)):
+
+```
+https://raw.githubusercontent.com/tescophil/jellyfin-plugins/main/manifest.json
+```
+
 Jellyfin picks the right build for its version: builds whose third version number is even (e.g. 1.1.0.0) are for 10.11.x, odd ones (e.g. 1.1.1.0) are for 12.x.
 
 ### By hand
