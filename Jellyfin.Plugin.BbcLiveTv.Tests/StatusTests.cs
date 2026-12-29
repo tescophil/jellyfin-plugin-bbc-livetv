@@ -123,7 +123,7 @@ public class StatusTests
     [Fact]
     public void Dedupe_BbcIsFirstByDefault()
     {
-        Assert.Equal("BBC\nPluto\nPlex", Jellyfin.Plugin.Shared.LiveTvDedupe.DedupeSettings.DefaultPriority);
+        Assert.Equal("BBC\nPluto\nPlex\nSamsung", Jellyfin.Plugin.Shared.LiveTvDedupe.DedupeSettings.DefaultPriority);
         Assert.Equal("bbc one", Jellyfin.Plugin.Shared.LiveTvDedupe.ChannelDedupe.Clean("BBC One HD", false));
     }
 }

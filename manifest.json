@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.52.1.0",
+        "changelog": "Channel logos with a dark background of their own no longer get a light card, so they match the other channels. Uses the same shared code as the Pluto TV, Plex TV and Samsung TV plugins again, and Samsung is now in the default duplicate priority list, last. A priority list you have saved stays as it is.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.52.1.0_jellyfin-12.zip",
+        "checksum": "859be00935293689b9a7e451a5fe1b3f",
+        "timestamp": "2026-12-29T21:56:44Z"
+      },
+      {
+        "version": "1.52.0.0",
+        "changelog": "Channel logos with a dark background of their own no longer get a light card, so they match the other channels. Uses the same shared code as the Pluto TV, Plex TV and Samsung TV plugins again, and Samsung is now in the default duplicate priority list, last. A priority list you have saved stays as it is.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.52.0.0_jellyfin-10.11.zip",
+        "checksum": "ee76f5261c3369d0047cdd3fe9992c26",
+        "timestamp": "2026-12-29T21:56:44Z"
+      },
+      {
         "version": "1.51.1.0",
         "changelog": "Subtitles are now saved with your recordings. When Jellyfin records a BBC channel, an .srt file with the same name appears next to the recording when it ends, and Jellyfin shows it like any other subtitles. Any number of recordings can run at once, on different channels or the same one, whether or not someone is watching. It doesn't need the Now and Next plugin. To turn it off: Show advanced > Settings > Save subtitles with recordings.",
         "targetAbi": "12.0.0.0",
