@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.53.1.0",
+        "changelog": "The first time you open a channel is now about as fast as the times after it. Jellyfin waits three seconds before it examines a channel it has no saved details of. The plugin now examines the start of the stream with Jellyfin's own prober and saves the details first, so Jellyfin skips the wait. Details Jellyfin already has are left alone, and if anything goes wrong Jellyfin does it itself, as before.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.53.1.0_jellyfin-12.zip",
+        "checksum": "45d48c3a4fb68064fefb83f750389191",
+        "timestamp": "2026-12-30T15:45:21Z"
+      },
+      {
+        "version": "1.53.0.0",
+        "changelog": "The first time you open a channel is now about as fast as the times after it. Jellyfin waits three seconds before it examines a channel it has no saved details of. The plugin now examines the start of the stream with Jellyfin's own prober and saves the details first, so Jellyfin skips the wait. Details Jellyfin already has are left alone, and if anything goes wrong Jellyfin does it itself, as before.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.53.0.0_jellyfin-10.11.zip",
+        "checksum": "6bec3dc6b4507511235d4d3d56f99d4b",
+        "timestamp": "2026-12-30T15:45:21Z"
+      },
+      {
         "version": "1.52.1.0",
         "changelog": "Channel logos with a dark background of their own no longer get a light card, so they match the other channels. Uses the same shared code as the Pluto TV, Plex TV and Samsung TV plugins again, and Samsung is now in the default duplicate priority list, last. A priority list you have saved stays as it is.",
         "targetAbi": "12.0.0.0",

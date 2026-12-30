@@ -25,6 +25,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<BbcClient>();
         serviceCollection.AddSingleton(_ => new StreamStats());
         serviceCollection.AddSingleton<StreamRepackager>();
+        serviceCollection.AddSingleton<FirstOpen>();
         serviceCollection.AddSingleton<GuideStore>();
         serviceCollection.AddSingleton<DuplicateCheck>();
         serviceCollection.AddSingleton(new SubtitleStore(() => Plugin.Instance is { } plugin ? Path.Combine(plugin.DataFolderPath, "subtitles-2.json") : null));
