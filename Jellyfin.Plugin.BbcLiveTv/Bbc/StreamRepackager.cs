@@ -72,9 +72,10 @@ public sealed partial class StreamRepackager
     /// <param name="label">The channel's name, for the log.</param>
     /// <param name="captions">Makes the follower of the channel's captions.</param>
     /// <param name="wordsSeen">Told once, when the first subtitle arrives.</param>
+    /// <param name="opening">Gets the start of the stream when Jellyfin doesn't know the channel yet: see <see cref="FirstOpen"/>.</param>
     /// <param name="cancellationToken">Cancelled when the viewer stops watching.</param>
     /// <returns>ffmpeg's last error lines, or an empty string.</returns>
-    public async Task<string> RunAsync(string url, Stream output, string channelId, string label, Func<LiveSubtitles, CaptionFollower> captions, Action wordsSeen, CancellationToken cancellationToken)
+    public async Task<string> RunAsync(string url, Stream output, string channelId, string label, Func<LiveSubtitles, CaptionFollower> captions, Action wordsSeen, ChannelOpening opening, CancellationToken cancellationToken)
     {
         using var live = new LiveSubtitles("BBC", wordsSeen) { Language = "en" };
         var follower = captions(live);
@@ -150,22 +151,31 @@ public sealed partial class StreamRepackager
         using var following = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var subtitles = Task.Run(() => FollowAsync(following.Token), CancellationToken.None);
         var tracker = new TsPtsTracker();
+        void Took(ReadOnlyMemory<byte> data)
+        {
+            tracker.Feed(data.Span);
+            if (tracker is { FirstSeconds: { } first, LastSeconds: { } last })
+            {
+                follower.Sent(first, last);
+            }
+        }
+
+        async Task SendAsync(ReadOnlyMemory<byte> data, CancellationToken stop)
+        {
+            await output.WriteAsync(data, stop).ConfigureAwait(false);
+            await output.FlushAsync(stop).ConfigureAwait(false);
+        }
 
         try
         {
             var buffer = new byte[188 * 512];
             var stdout = process.StandardOutput.BaseStream;
             int read;
+            await opening.SendStartAsync(stdout, buffer, Took, SendAsync, cancellationToken).ConfigureAwait(false);
             while ((read = await stdout.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
             {
-                tracker.Feed(buffer.AsSpan(0, read));
-                if (tracker is { FirstSeconds: { } first, LastSeconds: { } last })
-                {
-                    follower.Sent(first, last);
-                }
-
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+                Took(buffer.AsMemory(0, read));
+                await SendAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException)
