@@ -200,23 +200,25 @@ public sealed partial class BbcClient
     }
 
     /// <summary>
-    /// Makes the follower of a channel's captions, for a stream that is being sent.
+    /// Makes the followers of a channel's captions for one stream: a new one each time its ffmpeg is restarted.
     /// </summary>
     /// <param name="channel">The channel.</param>
-    /// <param name="playlist">The picture's HLS playlist.</param>
-    /// <param name="live">Where the subtitles go.</param>
-    /// <returns>The follower.</returns>
-    public CaptionFollower FollowCaptions(BbcChannel channel, string playlist, LiveSubtitles live)
-        => new(
-            CreateClient(),
-            async cancellationToken =>
-            {
-                using var client = CreateClient();
-                return DashManifests(await client.GetStringAsync(new Uri($"{MediaSelector}/{channel.Vpid}/format/json"), cancellationToken).ConfigureAwait(false), true);
-            },
-            playlist,
-            live,
-            channel.Name);
+    /// <returns>Makes a follower, given where the subtitles go and what ffmpeg adds to the timestamps.</returns>
+    public Func<LiveSubtitles, Func<double?>, CaptionFollower> FollowCaptions(BbcChannel channel)
+    {
+        var client = CreateClient();
+        IReadOnlyList<string>? found = null;
+        return (live, added) =>
+        {
+            live.Language = "en";
+            return new CaptionFollower(
+                client,
+                async cancellationToken => found ??= DashManifests(await client.GetStringAsync(new Uri($"{MediaSelector}/{channel.Vpid}/format/json"), cancellationToken).ConfigureAwait(false), true),
+                live,
+                added,
+                channel.Name);
+        };
+    }
 
     /// <summary>
     /// Looks for words in a few pieces of a captions stream, from the last few minutes.
@@ -401,11 +403,22 @@ public sealed partial class BbcClient
     /// </summary>
     /// <param name="channel">The channel.</param>
     /// <param name="maxBitrate">The highest bitrate to use, or 0 for the best offered.</param>
+    /// <param name="avoid">A URL this gave before that stopped working: the other CDNs are tried first.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The URL of the chosen variant, or of a master playlist if no variant could be chosen.</returns>
-    public async Task<string> GetStreamUrlAsync(BbcChannel channel, int maxBitrate, CancellationToken cancellationToken)
+    public async Task<string> GetStreamUrlAsync(BbcChannel channel, int maxBitrate, string? avoid, CancellationToken cancellationToken)
     {
+        if (avoid is not null)
+        {
+            _streamCache.TryRemove(channel.Id, out _);
+        }
+
         var masters = await ResolveStreamsAsync(channel, cancellationToken).ConfigureAwait(false);
+        if (avoid is not null)
+        {
+            masters = [.. masters.OrderBy(m => string.Equals(new Uri(m).Host, new Uri(avoid).Host, StringComparison.OrdinalIgnoreCase) ? 1 : 0)];
+        }
+
         using var client = CreateClient();
 
         foreach (var master in masters)
@@ -589,7 +602,7 @@ public sealed partial class BbcClient
         {
             // A missing day shouldn't take the rest of the guide down
             _logger.LogWarning(ex, "BBC TV: couldn't read the schedule for {Channel} on {Date}", channel.Name, date);
-            Status.Activity.Add(Status.ActivityKind.Warning, $"Couldn't read the schedule for {date}: {ex.Message}", channel.Name);
+            Activity.Add(ActivityKind.Warning, $"Couldn't read the schedule for {date}: {ex.Message}", channel.Name);
             return [];
         }
 

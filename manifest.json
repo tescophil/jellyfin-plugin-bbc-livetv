@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.55.1.0",
+        "changelog": "- The BBC channels now use the same streaming engine as the Pluto TV, Plex TV and Samsung TV plugins.\n- A stream that breaks off is restarted by itself, from another BBC server when one fails, and Jellyfin sees one unbroken stream. Before, playback or the recording ended.\n- While a channel can't be played, you see its logo with \"Sorry, this channel is temporarily unavailable\" instead of a playback error, and it starts by itself when it is back.\n- A transcode the server can't do in real time is stopped, and that viewer sees a message. Turn it off in the Settings tab.\n- Subtitles are timed by each piece of the picture, so they stay in sync after a restart.\n- The sound is now re-encoded (AAC, 192 kbit/s), as in the other plugins, which takes a little more CPU.\n- A stream that nobody watches or records any more is stopped after two minutes.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.55.1.0_jellyfin-12.zip",
+        "checksum": "b3518e78540ed6c5fadfdec2168d51cb",
+        "timestamp": "2027-01-01T15:19:22Z"
+      },
+      {
+        "version": "1.55.0.0",
+        "changelog": "- The BBC channels now use the same streaming engine as the Pluto TV, Plex TV and Samsung TV plugins.\n- A stream that breaks off is restarted by itself, from another BBC server when one fails, and Jellyfin sees one unbroken stream. Before, playback or the recording ended.\n- While a channel can't be played, you see its logo with \"Sorry, this channel is temporarily unavailable\" instead of a playback error, and it starts by itself when it is back.\n- A transcode the server can't do in real time is stopped, and that viewer sees a message. Turn it off in the Settings tab.\n- Subtitles are timed by each piece of the picture, so they stay in sync after a restart.\n- The sound is now re-encoded (AAC, 192 kbit/s), as in the other plugins, which takes a little more CPU.\n- A stream that nobody watches or records any more is stopped after two minutes.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.55.0.0_jellyfin-10.11.zip",
+        "checksum": "8cd5e7970e3d86d04e760b25eb6650e5",
+        "timestamp": "2027-01-01T15:19:22Z"
+      },
+      {
         "version": "1.54.1.0",
         "changelog": "- See the original resolution of every stream: the Status tab has a new Source column with what the channel itself sends, and the codec and exact size under it. It shows for direct play and recordings too, not only for transcodes.",
         "targetAbi": "12.0.0.0",

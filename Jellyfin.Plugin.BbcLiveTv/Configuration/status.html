@@ -464,6 +464,11 @@
                     </div>
                 </fieldset>
                 <fieldset class="verticalSection">
+                    <legend>Playback</legend>
+                    <label class="emby-checkbox-label"><input id="StopHeavyTranscodes" type="checkbox" is="emby-checkbox" /><span>Stop transcodes this server can't keep up with</span></label>
+                    <div class="fieldDescription">When Jellyfin has to transcode a channel for a player and can't do it in real time, the whole server can grind to a halt. This stops it after a few seconds and shows that viewer a message instead. Others watching the channel, and recordings, aren't affected. It is tried again after an hour.</div>
+                </fieldset>
+                <fieldset class="verticalSection">
                     <legend>Recordings</legend>
                     <label class="emby-checkbox-label"><input id="SaveRecordingSubtitles" type="checkbox" is="emby-checkbox" /><span>Save subtitles with recordings</span></label>
                     <div class="fieldDescription">On channels that have subtitles (the CC badge), saves them as an .srt file next to each recording Jellyfin makes, with the same name. The file appears when the recording ends. Applies to recordings that start after you save.</div>
@@ -1178,7 +1183,7 @@
 
             // ---------- activity log ----------
             var KINDS = [
-                { k: 'Stream', label: 'Streams', color: '#42a5f5' }, { k: 'Refresh', label: 'Guide', color: '#66bb6a' },
+                { k: 'Stream', label: 'Streams', color: '#42a5f5' }, { k: 'Join', label: 'Joins', color: '#ce93d8' }, { k: 'Silence', label: 'Silence', color: '#bcaaa4' }, { k: 'Refresh', label: 'Guide', color: '#66bb6a' },
                 { k: 'Setup', label: 'Setup', color: '#26c6da' }, { k: 'Info', label: 'Info', color: '#9aa0a6' },
                 { k: 'Warning', label: 'Warnings', color: '#ffb74d' }, { k: 'Error', label: 'Errors', color: '#ff8a80' }
             ];
@@ -1258,6 +1263,7 @@
                     el('RefreshJellyfinGuide').checked = c.RefreshJellyfinGuide !== false;
                     el('MaxBitrate').value = String(c.MaxBitrate || 0);
                     el('SaveRecordingSubtitles').checked = c.SaveRecordingSubtitles !== false;
+                    el('StopHeavyTranscodes').checked = c.StopHeavyTranscodes !== false;
                     el('DuplicateCheck').checked = c.DuplicateCheck !== false;
                     el('DuplicateRequireWorking').checked = c.DuplicateRequireWorking !== false;
                     el('DuplicatePriority').value = c.DuplicatePriority || '';
@@ -1284,6 +1290,7 @@
                     c.RefreshJellyfinGuide = el('RefreshJellyfinGuide').checked;
                     c.MaxBitrate = parseInt(el('MaxBitrate').value, 10) || 0;
                     c.SaveRecordingSubtitles = el('SaveRecordingSubtitles').checked;
+                    c.StopHeavyTranscodes = el('StopHeavyTranscodes').checked;
                     return ApiClient.updatePluginConfiguration(pluginId, c);
                 }).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);

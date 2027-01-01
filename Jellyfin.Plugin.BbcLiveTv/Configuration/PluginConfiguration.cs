@@ -72,6 +72,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool SaveRecordingSubtitles { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether a re-encode of a channel for a player is stopped, with a message, when the server can't do it in real time.
+    /// </summary>
+    public bool StopHeavyTranscodes { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets how many hours ahead the guide covers. 0 follows Jellyfin's own "Guide data days" setting.
     /// </summary>
     public int GuideHours { get; set; } = 28;

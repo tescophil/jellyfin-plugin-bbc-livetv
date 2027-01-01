@@ -171,8 +171,8 @@ public static partial class Feeds
         var schedules = await guide.ForGuideAsync(channels, config, cancellationToken).ConfigureAwait(false);
         var xml = BuildXmlTv(schedules, config.EnableProgrammeImages);
         var fetched = guide.Last?.Finished;
-        Status.Activity.Add(
-            Status.ActivityKind.Refresh,
+        Activity.Add(
+            ActivityKind.Refresh,
             string.Create(CultureInfo.InvariantCulture, $"Sent Jellyfin the saved guide: {channels.Count} channels, {schedules.Sum(s => s.Programmes.Count)} programmes")
                 + (fetched is { } at ? string.Create(CultureInfo.InvariantCulture, $" (fetched {at.ToLocalTime():g})") : string.Empty));
         return xml;

@@ -34,7 +34,7 @@ public sealed class DuplicateCheck : IDisposable
 
     private readonly ChannelDedupe _dedupe;
     private readonly BbcClient _bbc;
-    private readonly StreamStats _stats;
+    private readonly OpenStats _stats;
     private readonly GuideStore _guide;
     private readonly ILogger<DuplicateCheck> _logger;
     private readonly ConcurrentDictionary<string, (bool Ok, DateTime At)> _offered = new(StringComparer.OrdinalIgnoreCase);
@@ -55,7 +55,7 @@ public sealed class DuplicateCheck : IDisposable
     /// <param name="logger">Instance of the <see cref="ILogger{DuplicateCheck}"/> interface.</param>
     public DuplicateCheck(
         BbcClient bbc,
-        StreamStats stats,
+        OpenStats stats,
         GuideStore guide,
         IConfigurationManager configurationManager,
         IApplicationPaths paths,
@@ -296,7 +296,7 @@ public sealed class DuplicateCheck : IDisposable
             try
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-                await _bbc.GetStreamUrlAsync(channel, config.MaxBitrate, cts.Token).ConfigureAwait(false);
+                await _bbc.GetStreamUrlAsync(channel, config.MaxBitrate, null, cts.Token).ConfigureAwait(false);
                 _offered[channel.Id] = (true, DateTime.UtcNow);
             }
             catch (Exception ex)
