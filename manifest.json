@@ -8,6 +8,22 @@
     "category": "LiveTV",
     "versions": [
       {
+        "version": "1.56.1.0",
+        "changelog": "Channels are no longer re-encoded just because Jellyfin guesses their bit rate too high. Live channels do not tell Jellyfin their bit rate, so it assumed 8 Mbps for 720p, and a phone on a slower connection (or one that had just come home from mobile data) got every channel re-encoded. The plugin now gives Jellyfin the BBC's own figure, about 5 Mbps.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.56.1.0_jellyfin-12.zip",
+        "checksum": "3b56bdfe8cb062ce80c175984b60bf15",
+        "timestamp": "2027-01-01T17:23:45Z"
+      },
+      {
+        "version": "1.56.0.0",
+        "changelog": "Channels are no longer re-encoded just because Jellyfin guesses their bit rate too high. Live channels do not tell Jellyfin their bit rate, so it assumed 8 Mbps for 720p, and a phone on a slower connection (or one that had just come home from mobile data) got every channel re-encoded. The plugin now gives Jellyfin the BBC's own figure, about 5 Mbps.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-bbc-livetv/main/dist/bbc-iplayer-livetv_1.56.0.0_jellyfin-10.11.zip",
+        "checksum": "08623c63f2e731f60a81c062c5c060f4",
+        "timestamp": "2027-01-01T17:23:45Z"
+      },
+      {
         "version": "1.55.1.0",
         "changelog": "- The BBC channels now use the same streaming engine as the Pluto TV, Plex TV and Samsung TV plugins.\n- A stream that breaks off is restarted by itself, from another BBC server when one fails, and Jellyfin sees one unbroken stream. Before, playback or the recording ended.\n- While a channel can't be played, you see its logo with \"Sorry, this channel is temporarily unavailable\" instead of a playback error, and it starts by itself when it is back.\n- A transcode the server can't do in real time is stopped, and that viewer sees a message. Turn it off in the Settings tab.\n- Subtitles are timed by each piece of the picture, so they stay in sync after a restart.\n- The sound is now re-encoded (AAC, 192 kbit/s), as in the other plugins, which takes a little more CPU.\n- A stream that nobody watches or records any more is stopped after two minutes.",
         "targetAbi": "12.0.0.0",

@@ -38,6 +38,7 @@ public sealed partial class BbcClient
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<BbcClient> _logger;
     private readonly ConcurrentDictionary<string, (DateTime Expires, IReadOnlyList<string> Urls)> _streamCache = new();
+    private readonly ConcurrentDictionary<string, long> _rates = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, (DateTime Expires, IReadOnlyList<BbcProgramme> Programmes)> _scheduleCache = new();
 
     /// <summary>
@@ -433,7 +434,10 @@ public sealed partial class BbcClient
                 }
 
                 var playlist = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                return PickVariant(response.RequestMessage?.RequestUri ?? new Uri(master), playlist, maxBitrate);
+                var uri = response.RequestMessage?.RequestUri ?? new Uri(master);
+                var chosen = PickVariant(uri, playlist, maxBitrate);
+                _rates[channel.Id] = Shared.Streaming.HlsFeeder.RateOf(playlist, uri, chosen);
+                return chosen;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
             {
@@ -444,6 +448,11 @@ public sealed partial class BbcClient
         _streamCache.TryRemove(channel.Id, out _);
         return masters[0];
     }
+
+    /// <summary>What the BBC said the bit rate is of the stream <see cref="GetStreamUrlAsync"/> last chose for a channel.</summary>
+    /// <param name="channel">The channel.</param>
+    /// <returns>Bits per second, or null when it isn't known.</returns>
+    public long? StatedRate(BbcChannel channel) => _rates.TryGetValue(channel.Id, out var rate) && rate > 0 ? rate : null;
 
     /// <summary>
     /// Turns the BBC's master playlist into the one Jellyfin plays: only the chosen variant if one can be chosen
