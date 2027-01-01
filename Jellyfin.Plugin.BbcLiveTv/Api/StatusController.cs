@@ -200,12 +200,15 @@ public class StatusController : ControllerBase
                 stats.TryGetValue(c.Id, out var s);
                 DateTime? started = s is { Opens: > 0 } && s.LastOpened <= now ? s.LastOpened : null;
                 var itemId = viewers.FirstOrDefault(v => v.Channel == c).ItemId;
+                var picture = Bbc.StreamRepackager.PictureOf(c.Id);
                 return new
                 {
                     c.Id,
                     c.Name,
                     Logo = c.LogoUrl,
                     c.Region,
+                    Source = picture?.Label,
+                    SourceDetail = picture?.Detail,
                     Programme = itemId == Guid.Empty ? null : CurrentProgramme(itemId, now),
                     Started = started,
                     Seconds = started is null ? (long?)null : (long)(now - started.Value).TotalSeconds,

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -6,6 +7,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Shared.Picture;
 using Jellyfin.Plugin.Shared.Streaming;
 using MediaBrowser.Controller.MediaEncoding;
 using Microsoft.Extensions.Logging;
@@ -23,6 +25,8 @@ namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 /// </remarks>
 public sealed partial class StreamRepackager
 {
+    private static readonly ConcurrentDictionary<string, PictureScan> Pictures = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly IMediaEncoder _encoder;
     private readonly ILogger<StreamRepackager> _logger;
 
@@ -62,6 +66,13 @@ public sealed partial class StreamRepackager
         "-f", "mpegts", "-mpegts_flags", "+resend_headers",
         "pipe:1",
     ];
+
+    /// <summary>
+    /// Gets the picture a channel sends now.
+    /// </summary>
+    /// <param name="channelId">The channel's id.</param>
+    /// <returns>The picture, or null when the channel isn't streaming or it isn't known yet.</returns>
+    public static StreamPicture? PictureOf(string channelId) => Pictures.TryGetValue(channelId, out var scan) ? scan.Last : null;
 
     /// <summary>
     /// Copies the stream to <paramref name="output"/> until the viewer stops watching or the stream ends.
@@ -151,8 +162,11 @@ public sealed partial class StreamRepackager
         using var following = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var subtitles = Task.Run(() => FollowAsync(following.Token), CancellationToken.None);
         var tracker = new TsPtsTracker();
+        var picture = new PictureScan();
+        Pictures[channelId] = picture;
         void Took(ReadOnlyMemory<byte> data)
         {
+            picture.Feed(data.Span);
             tracker.Feed(data.Span);
             if (tracker is { FirstSeconds: { } first, LastSeconds: { } last })
             {
@@ -184,6 +198,7 @@ public sealed partial class StreamRepackager
         }
         finally
         {
+            Pictures.TryRemove(KeyValuePair.Create(channelId, picture));
             if (!process.HasExited)
             {
                 try

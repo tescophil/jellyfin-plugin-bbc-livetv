@@ -276,7 +276,7 @@
                 <div id="streamsCard" class="bbc-card bbc-streams">
                     <h3><span class="material-icons sensors" aria-hidden="true"></span><span id="streamsTitle">Streaming now</span></h3>
                     <div class="bbc-tablescroll"><table id="streamTable" class="bbc-plain bbc-streamtable">
-                        <thead><tr><th></th><th>Channel</th><th>Status</th><th>Location</th><th>Duration</th><th>CPU</th><th>User</th><th>Device</th><th>Playback</th></tr></thead>
+                        <thead><tr><th></th><th>Channel</th><th>Status</th><th>Location</th><th>Duration</th><th title="The picture the channel itself sends, whatever the player gets">Source</th><th>CPU</th><th>User</th><th>Device</th><th>Playback</th></tr></thead>
                         <tbody id="streamRows"></tbody>
                     </table></div>
                     <div id="streamNone" class="bbc-empty" style="display:none">Nothing is streaming right now.</div>
@@ -732,6 +732,7 @@
                             td(tr, st.join(', '), stSub.join(', ')).rowSpan = span;
                             td(tr, s.Region || 'UK').rowSpan = span;
                             td(tr, duration(s.Seconds)).rowSpan = span;
+                            td(tr, s.Source || '-', s.SourceDetail).rowSpan = span;
                             td(tr, !r.CpuReady ? 'measuring…' : s.Cpu == null ? 'n/a' : pct(s.Cpu), s.PlaybackCpu ? 'feed ' + pct(s.FeedCpu || 0) + ' · playback ' + pct(s.PlaybackCpu) : null, 'bbc-cpucell').rowSpan = span;
                         }
                         if (v) {
