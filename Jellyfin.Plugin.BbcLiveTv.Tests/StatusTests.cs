@@ -10,12 +10,12 @@ public class StatusTests
     public void StreamStats_CountsQuickReopensOnce_AndKeepsThemOnDisk()
     {
         var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), "stream-stats.json");
-        var stats = new StreamStats(path);
+        var stats = new OpenStats(path);
         Assert.True(stats.Record("bbc-one", null));
         Assert.False(stats.Record("bbc-one", null));
         Assert.True(stats.Record("bbc-two", "geolocation"));
 
-        var reloaded = new StreamStats(path).Snapshot();
+        var reloaded = new OpenStats(path).Snapshot();
         Assert.Equal(1, reloaded["bbc-one"].Opens);
         Assert.Equal(0, reloaded["bbc-two"].Opens);
         Assert.Equal("geolocation", reloaded["bbc-two"].LastError);

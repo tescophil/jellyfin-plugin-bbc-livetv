@@ -36,7 +36,7 @@ public class StatusController : ControllerBase
     private readonly ILibraryManager _libraryManager;
     private readonly ILiveTvManager _liveTvManager;
     private readonly IMediaSourceManager _mediaSourceManager;
-    private readonly StreamStats _stats;
+    private readonly OpenStats _stats;
     private readonly IConfigurationManager _configurationManager;
     private readonly LiveTvRegistration _registration;
     private readonly DuplicateCheck _duplicates;
@@ -63,7 +63,7 @@ public class StatusController : ControllerBase
         ILibraryManager libraryManager,
         ILiveTvManager liveTvManager,
         IMediaSourceManager mediaSourceManager,
-        StreamStats stats,
+        OpenStats stats,
         IConfigurationManager configurationManager,
         LiveTvRegistration registration,
         DuplicateCheck duplicates,
@@ -190,17 +190,21 @@ public class StatusController : ControllerBase
 
         // A channel is streaming if someone's watching it, it's recording, or an ffmpeg is still reading it
         var reading = CpuUse.Read();
-        var feed = CpuMonitor.FeedByChannel(reading);
+        var running = ActiveStreams.List().GroupBy(s => s.ChannelId, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+        var feed = reading.Ready && reading.Machine is null
+            ? null
+            : running.ToDictionary(r => r.Key, r => r.Value.Sum(s => reading.Of(s.FfmpegPid()) ?? 0), StringComparer.OrdinalIgnoreCase);
         var playback = CpuUse.Playback(reading, _mediaSourceManager);
         var stats = _stats.Snapshot();
         var streaming = BbcChannel.All
-            .Where(c => viewers.Any(v => v.Channel == c) || recording.Any(r => r.Channel == c) || (feed?.ContainsKey(c.Id) ?? false))
+            .Where(c => viewers.Any(v => v.Channel == c) || recording.Any(r => r.Channel == c) || running.ContainsKey(c.Id))
             .Select(c =>
             {
                 stats.TryGetValue(c.Id, out var s);
-                DateTime? started = s is { Opens: > 0 } && s.LastOpened <= now ? s.LastOpened : null;
+                var active = running.GetValueOrDefault(c.Id);
+                DateTime? started = active is not null ? active[0].Started : s is { Opens: > 0 } && s.LastOpened <= now ? s.LastOpened : null;
                 var itemId = viewers.FirstOrDefault(v => v.Channel == c).ItemId;
-                var picture = Bbc.StreamRepackager.PictureOf(c.Id);
+                var picture = active?[^1].Picture;
                 return new
                 {
                     c.Id,

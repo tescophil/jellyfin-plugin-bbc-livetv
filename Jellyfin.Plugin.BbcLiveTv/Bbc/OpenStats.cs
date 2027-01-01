@@ -9,7 +9,7 @@ namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 /// Remembers when each channel's stream was last opened from the BBC, how many times, and whether it worked, for the
 /// status page. Kept in stream-stats.json in the plugin's data folder so the counts survive a restart.
 /// </summary>
-public sealed class StreamStats
+public sealed class OpenStats
 {
     /// <summary>
     /// Opens of the same channel closer together than this count once: Jellyfin can open a stream more than once
@@ -22,18 +22,18 @@ public sealed class StreamStats
     private Dictionary<string, ChannelStats>? _stats;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="StreamStats"/> class, kept in the plugin's data folder.
+    /// Initializes a new instance of the <see cref="OpenStats"/> class, kept in the plugin's data folder.
     /// </summary>
-    public StreamStats()
+    public OpenStats()
         : this(Plugin.Instance is { } plugin ? Path.Combine(plugin.DataFolderPath, "stream-stats.json") : null)
     {
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="StreamStats"/> class.
+    /// Initializes a new instance of the <see cref="OpenStats"/> class.
     /// </summary>
     /// <param name="path">The file to keep them in, or <c>null</c> to keep them in memory only.</param>
-    public StreamStats(string? path)
+    public OpenStats(string? path)
     {
         _path = path;
     }
@@ -128,7 +128,7 @@ public sealed class StreamStats
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
-            Status.Activity.Add(Status.ActivityKind.Warning, "Couldn't read the stream statistics, so they start again: " + ex.Message);
+            Activity.Add(ActivityKind.Warning, "Couldn't read the stream statistics, so they start again: " + ex.Message);
         }
 
         return _stats;
@@ -150,7 +150,7 @@ public sealed class StreamStats
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Status.Activity.Add(Status.ActivityKind.Warning, "Couldn't save the stream statistics: " + ex.Message);
+            Activity.Add(ActivityKind.Warning, "Couldn't save the stream statistics: " + ex.Message);
         }
     }
 }

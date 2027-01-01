@@ -49,6 +49,13 @@ public static class ChannelLogoFiles
 #endif
     }
 
+    /// <summary>
+    /// Gets the channel's logo on its card.
+    /// </summary>
+    /// <param name="channel">The channel.</param>
+    /// <returns>The picture, or <c>null</c> when there is none.</returns>
+    public static byte[]? Card(BbcChannel channel) => PathFor(channel) is { } path && File.Exists(path) ? File.ReadAllBytes(path) : null;
+
     private static string? PathFor(BbcChannel channel, bool tall)
     {
         if (channel.Logo is null || Plugin.Instance is not { } plugin)

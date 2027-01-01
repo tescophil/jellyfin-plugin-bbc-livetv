@@ -1,6 +1,7 @@
+using System;
 using System.IO;
+using System.Linq;
 using Jellyfin.Plugin.BbcLiveTv.Bbc;
-using Jellyfin.Plugin.BbcLiveTv.Status;
 using Jellyfin.Plugin.Shared.LiveTvRetry;
 using Jellyfin.Plugin.Shared.Streaming;
 using Jellyfin.Plugin.Shared.Subtitles;
@@ -23,8 +24,15 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         OldCopies.RemoveServices(serviceCollection);
 
         serviceCollection.AddSingleton<BbcClient>();
-        serviceCollection.AddSingleton(_ => new StreamStats());
-        serviceCollection.AddSingleton<StreamRepackager>();
+        serviceCollection.AddSingleton(_ => new OpenStats());
+        serviceCollection.AddSingleton(new StreamSource
+        {
+            Name = "BBC",
+            UserAgent = () => BbcClient.UserAgent,
+            CaptureFolder = "bbclivetv-capture",
+            Sanitize = message => message,
+        });
+        serviceCollection.AddSingleton<StreamRemuxer>();
         serviceCollection.AddSingleton<FirstOpen>();
         serviceCollection.AddSingleton<GuideStore>();
         serviceCollection.AddSingleton<DuplicateCheck>();
@@ -42,6 +50,21 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
 
         // Keeps a browser's retry of one of the plugin's channels from turning into a full re-encode
         var retry = new CopyOnRetryFilter("/BbcLiveTv/playlist.m3u", (message, channel) => Activity.Add(ActivityKind.Stream, message, channel));
-        serviceCollection.Configure<MvcOptions>(options => options.Filters.Add(retry));
+
+        // Stops a re-encode the server can't do in real time, and shows that viewer a message. After the one above, as that
+        // can turn a re-encode into a copy.
+        var heavy = new TooHeavyFilter(new TooHeavyOptions
+        {
+            PlaylistPath = "/BbcLiveTv/playlist.m3u",
+            Enabled = () => Plugin.Instance?.Configuration.StopHeavyTranscodes == true,
+            Logo = (_, name) => BbcChannel.All.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)) is { } channel ? ChannelLogoFiles.Card(channel) : null,
+            Memory = () => Plugin.Instance is { } plugin ? Path.Combine(plugin.DataFolderPath, "too-heavy.json") : null,
+            Report = (message, channel) => Activity.Add(ActivityKind.Warning, message, channel),
+        });
+        serviceCollection.Configure<MvcOptions>(options =>
+        {
+            options.Filters.Add(retry);
+            options.Filters.Add(heavy);
+        });
     }
 }

@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,9 +18,9 @@ namespace Jellyfin.Plugin.BbcLiveTv.Bbc;
 /// </summary>
 /// <remarks>
 /// The BBC numbers the pieces of the picture, the sound and the captions alike, from the start of 1970: piece N starts at
-/// (N - 1) times its length. The picture's own timestamps are that clock plus a fixed amount, on MPEG-TS's 33 bits.
+/// (N - 1) times its length. So each piece of the picture that is sent on says where that moment is in the stream Jellyfin gets.
 /// </remarks>
-public sealed partial class CaptionFollower
+public sealed partial class CaptionFollower : ISubtitleFollower
 {
     /// <summary>
     /// Where MPEG-TS timestamps start again, in seconds.
@@ -30,20 +28,21 @@ public sealed partial class CaptionFollower
     public const double Wrap = (1L << 33) / 90000.0;
 
     /// <summary>
-    /// What the BBC's timestamps were ahead of its media clock in December 2026, on every channel looked at. Only used when it can't be measured.
+    /// What the BBC's timestamps were ahead of its media clock in December 2026, on every channel looked at. Only used when a piece has no number.
     /// </summary>
     internal const double UsualLead = 2.3;
 
+    private const int KeepMarks = 40;
+
     private readonly HttpClient _client;
     private readonly Func<CancellationToken, Task<IReadOnlyList<string>>> _find;
-    private readonly string _playlist;
     private readonly LiveSubtitles _live;
+    private readonly Func<double?> _added;
     private readonly string _label;
+    private readonly object _lock = new();
+    private readonly List<(double Media, double Length, double Output)> _marks = [];
     private IReadOnlyList<string> _addresses = [];
     private double _length;
-    private double _inputStart = double.NaN;
-    private double _firstSent = double.NaN;
-    private double _sent;
     private int _address;
 
     /// <summary>
@@ -51,15 +50,15 @@ public sealed partial class CaptionFollower
     /// </summary>
     /// <param name="client">For the requests.</param>
     /// <param name="find">Finds the addresses of the captions' pieces, best first, with $Number$ for the number.</param>
-    /// <param name="playlist">The picture's HLS playlist.</param>
     /// <param name="live">Where the subtitles go.</param>
+    /// <param name="added">What ffmpeg adds to the timestamps it is given, in seconds; null until its first picture is out.</param>
     /// <param name="label">The channel's name, for the log.</param>
-    public CaptionFollower(HttpClient client, Func<CancellationToken, Task<IReadOnlyList<string>>> find, string playlist, LiveSubtitles live, string label)
+    public CaptionFollower(HttpClient client, Func<CancellationToken, Task<IReadOnlyList<string>>> find, LiveSubtitles live, Func<double?> added, string label)
     {
         _client = client;
         _find = find;
-        _playlist = playlist;
         _live = live;
+        _added = added;
         _label = label;
     }
 
@@ -71,41 +70,58 @@ public sealed partial class CaptionFollower
     public static double PieceLength(string address)
         => LengthRegex().Match(address) is { Success: true } m && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var ms) && ms > 0 ? ms / 1000.0 : 3.84;
 
-    /// <summary>
-    /// Notes the first timestamp of the BBC's stream, as ffmpeg read it.
-    /// </summary>
-    /// <param name="seconds">The timestamp.</param>
-    public void Started(double seconds) => Volatile.Write(ref _inputStart, seconds);
-
-    /// <summary>
-    /// Notes how far the stream sent to Jellyfin has got.
-    /// </summary>
-    /// <param name="first">Its first picture's timestamp.</param>
-    /// <param name="last">Its latest picture's timestamp.</param>
-    public void Sent(double first, double last)
+    /// <inheritdoc />
+    public void Follow(string? playlist, string? language = null)
     {
-        Volatile.Write(ref _firstSent, first);
-        Volatile.Write(ref _sent, last);
-        _live.SetEdge(last);
+        // The BBC's HLS playlists have no subtitles; its DASH ones do.
+    }
+
+    /// <inheritdoc />
+    public void Sent(HlsFeeder.Segment segment, long raw, long output)
+    {
+        ArgumentNullException.ThrowIfNull(segment);
+
+        // A piece's number says where it is on the media clock. Without one, its timestamp does, near enough.
+        var length = PieceLength(segment.Uri.OriginalString);
+        var media = NumberRegex().Match(segment.Uri.AbsolutePath) is { Success: true } number
+            ? (long.Parse(number.Groups[1].Value, CultureInfo.InvariantCulture) - 1) * length
+            : double.NaN;
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
+        if (!(Math.Abs(media - now) < 86400))
+        {
+            media = ToMediaClock((raw / 90000.0) - UsualLead, now);
+        }
+
+        lock (_lock)
+        {
+            _marks.Add((media, segment.Duration > 0 ? segment.Duration : length, output / 90000.0));
+            if (_marks.Count > KeepMarks)
+            {
+                _marks.RemoveAt(0);
+            }
+        }
     }
 
     /// <summary>
     /// Follows the captions until cancelled.
     /// </summary>
-    /// <param name="cancellationToken">Stops it.</param>
+    /// <param name="ct">Stops it.</param>
     /// <returns>A task.</returns>
-    public async Task RunAsync(CancellationToken cancellationToken)
+    public async Task RunAsync(CancellationToken ct)
     {
-        double? shift = null;
         var next = 0L;
         var told = false;
         string? problem = null;
         while (true)
         {
-            await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
-            var start = Volatile.Read(ref _inputStart);
-            var first = Volatile.Read(ref _firstSent);
-            if (!_live.Wanted || double.IsNaN(start) || double.IsNaN(first))
+            await Task.Delay(1000, ct).ConfigureAwait(false);
+            List<(double Media, double Length, double Output)> marks;
+            lock (_lock)
+            {
+                marks = [.. _marks];
+            }
+
+            if (!_live.Wanted || marks.Count == 0 || _added() is not { } added)
             {
                 continue;
             }
@@ -114,7 +130,7 @@ public sealed partial class CaptionFollower
             {
                 if (_addresses.Count == 0)
                 {
-                    _addresses = await _find(cancellationToken).ConfigureAwait(false);
+                    _addresses = await _find(ct).ConfigureAwait(false);
                     _live.SetTrack(_addresses.Count > 0);
                     if (_addresses.Count == 0)
                     {
@@ -124,24 +140,30 @@ public sealed partial class CaptionFollower
                     _length = PieceLength(_addresses[0]);
                 }
 
-                // From the BBC's media clock to the stream Jellyfin gets
-                shift ??= first - ToMediaClock(start - await LeadAsync(cancellationToken).ConfigureAwait(false), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0);
-
-                // From a little before what is being sent now, as players run behind, up to the newest there is
-                var now = Volatile.Read(ref _sent) - shift.Value;
-                next = Math.Max(next, (long)Math.Floor((now - 40) / _length) + 1);
-                while (await GetAsync(next, cancellationToken).ConfigureAwait(false) is { } piece)
+                // From a little before what is being sent now, as players run behind, up to the newest there is. What was on
+                // before the first picture was sent has no place in this stream.
+                var now = marks[^1].Media + marks[^1].Length;
+                next = Math.Max(next, (long)Math.Floor((Math.Max(now - 40, marks[0].Media) + 0.01) / _length) + 1);
+                while (await GetAsync(next, ct).ConfigureAwait(false) is { } piece)
                 {
                     next++;
                     foreach (var caption in CaptionPiece.Parse(piece) ?? [])
                     {
+                        // By the picture it goes with, as a piece that is left out moves the rest
+                        var mark = marks.FindLast(m => m.Media <= caption.Start + 0.01);
+                        if (mark.Length <= 0)
+                        {
+                            mark = marks[0];
+                        }
+
+                        var shift = mark.Output + added - mark.Media;
                         if (!told)
                         {
                             told = true;
-                            Activity.Add(ActivityKind.Stream, string.Create(CultureInfo.InvariantCulture, $"Subtitles found (picture {start:0.000}s, sent from {first:0.000}s, moved by {shift.Value:0.000}s)"), _label);
+                            Activity.Add(ActivityKind.Stream, string.Create(CultureInfo.InvariantCulture, $"Subtitles found (picture of {mark.Media:0.000}s sent at {mark.Output + added:0.000}s)"), _label);
                         }
 
-                        _live.Add(caption.Start + shift.Value, caption.End + shift.Value, caption.Text, caption.Parts);
+                        _live.Add(caption.Start + shift, caption.End + shift, caption.Text, caption.Parts);
                     }
                 }
 
@@ -153,7 +175,7 @@ public sealed partial class CaptionFollower
 
                 problem = null;
             }
-            catch (Exception ex) when (ex is HttpRequestException or IOException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+            catch (Exception ex) when (ex is HttpRequestException or IOException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
             {
                 if (ex.Message != problem)
                 {
@@ -162,7 +184,7 @@ public sealed partial class CaptionFollower
 
                 problem = ex.Message;
                 _address = (_address + 1) % Math.Max(1, _addresses.Count);
-                await Task.Delay(3000, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(3000, ct).ConfigureAwait(false);
             }
         }
     }
@@ -174,45 +196,6 @@ public sealed partial class CaptionFollower
     /// <param name="now">The time in seconds since 1970.</param>
     /// <returns>The time on the media clock.</returns>
     public static double ToMediaClock(double timestamp, double now) => timestamp + (Math.Round((now - timestamp) / Wrap) * Wrap);
-
-    /// <summary>
-    /// Measures how far the picture's timestamps are ahead of the media clock, from one of its pieces.
-    /// </summary>
-    private async Task<double> LeadAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            var playlist = await _client.GetStringAsync(new Uri(_playlist), cancellationToken).ConfigureAwait(false);
-            var pieces = playlist.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#').ToList();
-            var numbered = pieces.Count > 1 ? NumberRegex().Match(pieces[^2]) : Match.Empty;
-            if (!numbered.Success)
-            {
-                return UsualLead;
-            }
-
-            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(_playlist), pieces[^2]));
-            request.Headers.Range = new RangeHeaderValue(0, 188 * 512);
-            using var response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-            var tracker = new TsPtsTracker();
-            tracker.Feed(await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
-            if (tracker.FirstSeconds is not { } timestamp)
-            {
-                return UsualLead;
-            }
-
-            var media = (long.Parse(numbered.Groups[1].Value, CultureInfo.InvariantCulture) - 1) * PieceLength(_playlist);
-            var lead = (timestamp - media) % Wrap;
-            lead += lead < -Wrap / 2 ? Wrap : lead > Wrap / 2 ? -Wrap : 0;
-
-            // Anything big means the numbers don't mean what they did
-            return Math.Abs(lead) < 60 ? lead : UsualLead;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or IOException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
-        {
-            return UsualLead;
-        }
-    }
 
     /// <summary>
     /// Gets a piece of the captions, or <c>null</c> if it isn't there.
@@ -233,6 +216,6 @@ public sealed partial class CaptionFollower
     [GeneratedRegex(@"/t=(\d+)/")]
     private static partial Regex LengthRegex();
 
-    [GeneratedRegex(@"(\d+)\.ts(\?|$)")]
+    [GeneratedRegex(@"(\d+)\.ts$")]
     private static partial Regex NumberRegex();
 }
