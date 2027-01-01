@@ -259,6 +259,7 @@ public class BbcLiveTvController : ControllerBase
             }
 
             failing = false;
+            opening.StatedRate = _bbc.StatedRate(channel);
             _stats.Record(channel.Id, null);
             return last;
         }
